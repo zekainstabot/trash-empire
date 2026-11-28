@@ -3,10 +3,9 @@ config_version=5
 
 [application]
 config/name="Zeka City: Cleanup Empire"
-config/description="Industrial cleanup, recycling, automation and factory management."
+config/description="Industrial cleanup, recycling, automation, factory management and 3D collection simulation."
 run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/description="Zeka City: Cleanup Empire — a 3D collection, recycling, and upgrade simulator."
 config/icon="res://icon.svg"
 
 [display]
