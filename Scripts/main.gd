@@ -663,24 +663,10 @@ func _build_city_rework_layout() -> void:
 			var curb_start: float = curb_segment[0]
 			var curb_end: float = curb_segment[1]
 			_box("BoulevardCurb", Vector3((curb_start + curb_end) * 0.5, 0.09, side * 4.25), Vector3(curb_end - curb_start, 0.18, 0.28), curb, false)
-		_box("BoulevardEdgeLine", Vector3(49.0, 0.061, side * 3.72), Vector3(126.0, 0.025, 0.12), road_white, false)
 		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
 		# Replace the leftover green strip beside the pavement with matching paving, so no sidewalk edge appears unfinished.
 		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.45, 0.9, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
-	# Double yellow no-passing divider and broken white lane separators.
-	for offset in [-0.13, 0.13]:
-		for segment in [[-14.0, 12.3], [19.7, 44.3], [51.7, 76.3], [83.7, 100.3], [107.7, 112.0]]:
-			var segment_start: float = segment[0]
-			var segment_end: float = segment[1]
-			_box("BoulevardDoubleYellow", Vector3((segment_start + segment_end) * 0.5, 0.064, offset), Vector3(segment_end - segment_start, 0.025, 0.075), road_yellow, false)
-	for lane_z in [-1.55, 1.55]:
-		for dash_x in range(-12, 115, 8):
-			var clear_of_junctions := true
-			for junction_x in [16.0, 48.0, 80.0, 104.0]:
-				if absf(float(dash_x) - junction_x) < 5.0:
-					clear_of_junctions = false
-			if clear_of_junctions:
-				_box("BoulevardLaneDash", Vector3(float(dash_x), 0.064, lane_z), Vector3(4.0, 0.022, 0.095), road_white, false)
+	# All painted lane dividers and edge stripes are intentionally omitted.
 
 	# Four perpendicular streets with their own asphalt, center lines, edge lines,
 	# stop bars and zebra crossings at the boulevard junctions.
@@ -711,21 +697,7 @@ func _build_city_rework_layout() -> void:
 		# Crosswalk stripes and transverse stop bars intentionally removed.
 		# Keep intersections completely clear; only longitudinal road markings remain.
 
-		# Keep center lines on the cross streets, but leave the full boulevard
-		# junction opening clear: no painted bars may span across the intersection.
-		for offset in [-0.13, 0.13]:
-			for segment in [[-37.0, -32.5], [-25.0, -19.0], [19.0, 25.0], [32.5, 37.0]]:
-				var line_start: float = segment[0]
-				var line_end: float = segment[1]
-				_box("CrossStreetDoubleYellow", Vector3(street_x + offset, 0.064, (line_start + line_end) * 0.5), Vector3(0.075, 0.025, line_end - line_start), road_yellow, false)
-		for lane_z in [-1.35, 1.35]:
-			for dash_z in range(-35, 36, 9):
-				var clear_of_junctions := true
-				for junction_z in [-29.0, -22.0, 0.0, 22.0, 29.0]:
-					if absf(float(dash_z) - junction_z) < 5.0:
-						clear_of_junctions = false
-				if clear_of_junctions:
-					_box("CrossStreetLaneDash", Vector3(street_x + lane_z, 0.064, float(dash_z)), Vector3(0.09, 0.022, 4.2), road_white, false)
+		# No painted center lines or lane dashes on cross streets.
 
 	# Narrow neighborhood streets get realistic edge paint, broken center markings,
 	# parking-bay separators and curbside pavements.
@@ -733,14 +705,7 @@ func _build_city_rework_layout() -> void:
 		_box("NeighborhoodStreet", Vector3(49.0, 0.024, street_z), Vector3(126.0, 0.048, 5.4), road_asphalt, false)
 		for side in [-1.0, 1.0]:
 			_add_sidewalk_x_segments("NeighborhoodSidewalk", -14.0, 112.0, 0.07, 0.14, street_z + side * 3.45, 1.5, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
-			for segment in [[-14.0, 12.0], [20.0, 44.0], [52.0, 76.0], [84.0, 100.0], [108.0, 112.0]]:
-				var edge_start: float = segment[0]
-				var edge_end: float = segment[1]
-				_box("NeighborhoodEdgeLine", Vector3((edge_start + edge_end) * 0.5, 0.057, street_z + side * 2.45), Vector3(edge_end - edge_start, 0.02, 0.075), road_white, false)
-		for segment in [[-14.0, 12.0], [20.0, 44.0], [52.0, 76.0], [84.0, 100.0], [108.0, 112.0]]:
-			var line_start: float = segment[0]
-			var line_end: float = segment[1]
-			_box("NeighborhoodCenterLine", Vector3((line_start + line_end) * 0.5, 0.058, street_z), Vector3(line_end - line_start, 0.02, 0.09), road_yellow, false)
+		# Neighborhood roads remain plain asphalt without painted stripes.
 
 
 	# Residential and civic buildings are arranged as real blocks, leaving clear
