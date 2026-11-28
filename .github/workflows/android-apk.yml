@@ -1,10 +1,8 @@
 name: Build Zeka City Cleanup Empire Android APK
 
 on:
+  # Manual fallback only. The store-release workflow already builds and publishes APK/AAB on code changes.
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: write
