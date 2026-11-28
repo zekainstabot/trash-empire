@@ -53,16 +53,11 @@ var auto_pickup_timer := 0.0
 var auto_pickup_scan_timer := 0.0
 var auto_pickup_target: Node3D
 var recycling_bonus := 1.0
-var skill_buttons: Array[Button] = []
-var skill_branch_panels: Array[PanelContainer] = []
 var skill_node_data: Array[Dictionary] = []
 var skill_connection_data: Array[Dictionary] = []
 var skill_scroll_container: ScrollContainer
 var skill_map: Control
-var skill_zoom := 1.0
 var skill_drag_touch := -1
-var skill_touch_points: Dictionary = {}
-var skill_pinch_distance := 0.0
 var skill_scroll_velocity := Vector2.ZERO
 var skill_scroll_target := 0.0
 var skill_scroll_smoothing := false
@@ -77,14 +72,10 @@ var suction_intake_ring: MeshInstance3D
 var suction_pressure_light: OmniLight3D
 var unload_timer := 0.0
 var upgrade_panel: Panel
-var bag_upgrade_button: Button
-var movement_upgrade_button: Button
-var unload_upgrade_button: Button
 var trash_nodes: Array[Node3D] = []
 var final_zone_cleaned := 0
 var final_cleanup_spawned := false
 var total_trash_collected := 0
-var replenishment_threshold := 500
 var final_zone_label: Label
 const FINAL_ZONE_TARGET := 60000
 const COLLECTION_TARGET := 600000
@@ -124,7 +115,6 @@ var conveyor_rollers: Array[MeshInstance3D] = []
 var conveyor_slats: Array[Node3D] = []
 var factory_conveyor_slats: Array[Node3D] = []
 var factory_link_slats: Array[Node3D] = []
-var conveyor_item_count := 0
 var factory_stage := 1
 var factory_built_stage := 1
 var factory_visual_root: Node3D
@@ -208,7 +198,6 @@ var pedestrian_clock := 0.0
 var street_sweepers: Array[Node3D] = []
 var street_sweeper_route: Array[Vector3] = []
 
-const YARD_LIMIT := 14.5
 const SELL_POINT := Vector3(1.35, 0.0, -6.5)
 const STARTER_SELL_POINT := Vector3(143.0, 0.0, 5.5)
 
@@ -793,7 +782,6 @@ func _build_city_rework_layout() -> void:
 		_box("FinalZoneBoundaryMarker", Vector3(float(marker_x), 0.05, 34.0), Vector3(0.7, 0.1, 0.7), Color(0.88, 0.62, 0.12), false)
 
 
-
 func _build_red_traffic_signal(base: Vector3) -> void:
 	_box("NeighborhoodTrafficSignalPole", base + Vector3(0, 1.55, 0), Vector3(0.10, 3.1, 0.10), Color(0.15, 0.19, 0.20), false)
 	_box("NeighborhoodTrafficSignalHousing", base + Vector3(0, 2.85, 0), Vector3(0.34, 0.82, 0.28), Color(0.045, 0.06, 0.065), false)
@@ -871,7 +859,6 @@ func _build_sorting_district() -> void:
 			_spawn_sorting_station(i)
 	_build_sorting_cell_visuals()
 	_refresh_sorting_district()
-
 
 
 func _build_sorting_cell_visuals() -> void:
@@ -1284,17 +1271,6 @@ func _process_sorting_robots(delta: float) -> void:
 			robot.set_meta("mode", "return")
 
 
-func _spawn_sorting_district_trash(amount: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	for i in range(amount):
-		var item := Node3D.new()
-		item.set_script(TRASH_SCRIPT)
-		item.position = Vector3(rng.randf_range(224.0, 276.0), 0.05, rng.randf_range(-25.0, 25.0))
-		add_child(item)
-		trash_nodes.append(item)
-
-
 func _add_sidewalk_x_segments(node_name: String, start_x: float, end_x: float, center_y: float, thickness: float, fixed_z: float, width_z: float, color: Color, gap_centers: Array, gap_width: float) -> void:
 	var cursor := start_x
 	for gap_center in gap_centers:
@@ -1346,72 +1322,6 @@ func _sidewalk_detailed_segment_z(node_name: String, start_z: float, end_z: floa
 		z += 2.0
 	_box(node_name + "TileBorder", Vector3(fixed_x - width_x * 0.5 + 0.08, center_y + thickness * 0.51, (start_z + end_z) * 0.5), Vector3(0.06, 0.008, end_z - start_z), color.lightened(0.15), false)
 	_box(node_name + "TileBorder", Vector3(fixed_x + width_x * 0.5 - 0.08, center_y + thickness * 0.51, (start_z + end_z) * 0.5), Vector3(0.06, 0.008, end_z - start_z), color.lightened(0.15), false)
-
-
-func _build_connected_city_streets() -> void:
-	# Replace the removed district boundary walls with a continuous street grid.
-	# All road surfaces are decorative and non-colliding; the city stays walkable.
-	var asphalt := Color(0.14, 0.17, 0.18)
-	var curb := Color(0.88, 0.81, 0.66)
-	var sidewalk := Color(0.43, 0.29, 0.19)
-	# Two continuous cross-town streets run through the former front/back wall lines.
-	for street_z in [-29.0, 29.0]:
-		_box("CrossTownStreet", Vector3(49.0, 0.022, street_z), Vector3(126.0, 0.045, 5.8), asphalt, false)
-		_box("CrossTownSidewalk", Vector3(49.0, 0.055, street_z - 3.55), Vector3(126.0, 0.11, 1.25), sidewalk, false)
-		_box("CrossTownSidewalk", Vector3(49.0, 0.055, street_z + 3.55), Vector3(126.0, 0.11, 1.25), sidewalk, false)
-
-	# Side streets join the central avenue to both cross-town roads, creating real alleys.
-	for street_x in [16.0, 48.0, 80.0, 104.0]:
-		_box("NeighborhoodConnectorRoad", Vector3(street_x, 0.025, 0.0), Vector3(5.2, 0.05, 74.0), asphalt, false)
-		for edge_x in [street_x - 3.0, street_x + 3.0]:
-			_box("ConnectorCurb", Vector3(edge_x, 0.075, 0.0), Vector3(0.18, 0.15, 74.0), curb, false)
-		# No transverse or dashed paint on connector streets: keep alley junctions visually open.
-	# Small paved junction aprons blend the intersections into the existing avenues.
-	for street_x in [16.0, 48.0, 80.0, 104.0]:
-		for street_z in [-29.0, 0.0, 29.0]:
-			_box("StreetJunctionApron", Vector3(street_x, 0.031, street_z), Vector3(7.2, 0.055, 7.2), asphalt, false)
-	# Restore grounded street furniture at the former wall lines instead of leaving wall-mounted pieces suspended.
-	for lamp in [Vector3(8.0, 0.0, -25.0), Vector3(40.0, 0.0, -25.0), Vector3(72.0, 0.0, -25.0), Vector3(104.0, 0.0, -25.0), Vector3(24.0, 0.0, 25.0), Vector3(56.0, 0.0, 25.0), Vector3(88.0, 0.0, 25.0)]:
-		_make_lamp(lamp)
-
-
-func _build_random_residential_blocks() -> void:
-	# Streets and alleys are laid out first; buildings occupy reserved lots
-	# beside them, never on the vehicle lanes or the district entrances.
-	for district_x in [32.0, 64.0]:
-		_box("NeighborhoodMainRoad", Vector3(district_x, 0.018, 0.0), Vector3(31.0, 0.035, 5.2), Color(0.13, 0.16, 0.17), false)
-		_box("NeighborhoodSidewalkNorth", Vector3(district_x, 0.045, -3.45), Vector3(31.0, 0.07, 1.45), Color(0.66, 0.53, 0.37), false)
-		_box("NeighborhoodSidewalkSouth", Vector3(district_x, 0.045, 3.45), Vector3(31.0, 0.07, 1.45), Color(0.66, 0.53, 0.37), false)
-		for lane_x in ([26.0, 38.0] if district_x < 48.0 else [58.0, 70.0]):
-			_box("NeighborhoodAlley", Vector3(lane_x, 0.019, 0.0), Vector3(3.6, 0.037, 25.0), Color(0.17, 0.20, 0.20), false)
-			for side_z in [-12.8, 12.8]:
-				_box("AlleyCurb", Vector3(lane_x + 2.0, 0.055, side_z), Vector3(0.12, 0.11, 3.0), Color(0.58, 0.59, 0.53), false)
-		# Keep neighborhood roads and alley entrances free of painted bars and dashes.
-
-	var lots: Array[Vector3] = [
-		Vector3(21.0, 0.0, -24.0), Vector3(32.0, 0.0, -24.0),
-		Vector3(43.0, 0.0, -24.0), Vector3(21.0, 0.0, 24.0),
-		Vector3(32.0, 0.0, 24.0), Vector3(43.0, 0.0, 24.0),
-		Vector3(53.0, 0.0, -24.0), Vector3(64.0, 0.0, -24.0),
-		Vector3(75.0, 0.0, -24.0), Vector3(53.0, 0.0, 24.0),
-		Vector3(64.0, 0.0, 24.0), Vector3(75.0, 0.0, 24.0)
-	]
-	lots.shuffle()
-	for i in range(8):
-		var lot: Vector3 = lots[i]
-		_build_decorative_residence(lot, i % 3 == 1, i + 1)
-
-	# Trees line the sidewalks and green pockets, clear of all road surfaces.
-	for tree_pos in [
-		Vector3(18.5, 0.0, -5.6), Vector3(24.0, 0.0, 5.6),
-		Vector3(34.5, 0.0, -5.6), Vector3(40.5, 0.0, 5.6),
-		Vector3(50.5, 0.0, -5.6), Vector3(56.0, 0.0, 5.6),
-		Vector3(66.5, 0.0, -5.6), Vector3(72.5, 0.0, 5.6)
-	]:
-		_build_neighborhood_tree(tree_pos)
-	for lamp_pos in [Vector3(29.0, 0.0, -4.7), Vector3(45.0, 0.0, 4.7), Vector3(61.0, 0.0, -4.7), Vector3(77.0, 0.0, 4.7)]:
-		_make_lamp(lamp_pos)
-	_build_neighborhood_furniture()
 
 
 func _build_neighborhood_furniture() -> void:
@@ -1516,229 +1426,6 @@ func _build_neighborhood_tree(pos: Vector3) -> void:
 		foliage.scale = Vector3(1.0, 0.92, 1.08)
 		foliage.material_override = _mat(Color(0.15, 0.31, 0.19))
 		add_child(foliage)
-
-func _build_yard_environment_details() -> void:
-	# Subtle concrete panel joints make the yard read as a real industrial site.
-	for z in [-16.0, -12.0, -2.0, 2.0, 14.0]:
-		_box("YardConcreteJoint", Vector3(1.0, 0.008, z), Vector3(27.0, 0.012, 0.035), Color(0.27, 0.30, 0.29), false)
-	for x in [-14.0, -1.0, 4.0, 10.0, 14.0]:
-		_box("YardConcreteJoint", Vector3(x, 0.009, 1.0), Vector3(0.035, 0.012, 34.0), Color(0.27, 0.30, 0.29), false)
-
-	# Clearly defined equipment staging / forklift parking area beside the factory.
-	_box("EquipmentStagingPad", Vector3(11.7, 0.025, -15.0), Vector3(5.2, 0.035, 5.0), Color(0.29, 0.32, 0.31), false)
-	for x in [9.15, 14.25]:
-		_box("StagingBayLine", Vector3(x, 0.052, -15.0), Vector3(0.07, 0.018, 4.6), Color(0.82, 0.68, 0.34), false)
-	_box("StagingBayBackLine", Vector3(11.7, 0.052, -17.28), Vector3(5.1, 0.018, 0.07), Color(0.82, 0.68, 0.34), false)
-	_label_3d("EQUIPMENT BAY", Vector3(11.7, 0.10, -15.8), 0.18)
-
-	# Realistic timber pallets and a restrained stack of sorted material.
-	for pallet_x in [10.0, 12.0]:
-		_box("TimberPalletBase", Vector3(pallet_x, 0.16, -12.8), Vector3(1.35, 0.20, 1.0), Color(0.37, 0.25, 0.15), false)
-		for slat_x in [-0.48, -0.16, 0.16, 0.48]:
-			_box("PalletTopSlat", Vector3(pallet_x + slat_x, 0.28, -12.8), Vector3(0.12, 0.055, 0.94), Color(0.49, 0.34, 0.21), false)
-	_box("SortedMaterialStack", Vector3(12.0, 0.62, -12.8), Vector3(1.05, 0.62, 0.72), Color(0.35, 0.43, 0.40), false)
-	_box("MaterialStackStrap", Vector3(12.0, 0.64, -12.42), Vector3(0.10, 0.72, 0.035), Color(0.72, 0.61, 0.36), false)
-
-	# Low safety bollards protect the machine zone without narrowing the walking path.
-	for z in [-10.0, -3.0]:
-		_cylinder("FactorySafetyBollard", Vector3(10.35, 0.48, z), 0.12, 0.96, Color(0.74, 0.55, 0.20), false)
-		_cylinder("FactoryBollardCap", Vector3(10.35, 0.98, z), 0.13, 0.08, Color(0.16, 0.20, 0.20), false)
-
-	# Distant warehouse silhouettes add depth beyond the perimeter wall.
-	_box("DistantWarehouseA", Vector3(-10.0, 4.8, -42.0), Vector3(11.0, 9.6, 1.0), Color(0.25, 0.31, 0.33), false)
-	_box("DistantWarehouseRoofA", Vector3(-10.0, 9.65, -42.0), Vector3(11.5, 0.28, 1.2), Color(0.16, 0.21, 0.23), false)
-	_box("DistantWarehouseB", Vector3(5.5, 3.8, -43.0), Vector3(12.0, 7.6, 1.0), Color(0.31, 0.34, 0.33), false)
-	_box("DistantWarehouseRoofB", Vector3(5.5, 7.68, -43.0), Vector3(12.5, 0.25, 1.2), Color(0.18, 0.23, 0.24), false)
-	for x in [-13.5, -10.0, -6.5, 2.0, 5.5, 9.0]:
-		_box("DistantWarehouseWindow", Vector3(x, 4.6, -41.43), Vector3(1.25, 1.15, 0.035), Color(0.22, 0.40, 0.46), false)
-	_cylinder("DistantVentStack", Vector3(12.0, 5.0, -42.5), 0.42, 10.0, Color(0.28, 0.32, 0.32), false)
-	_cylinder("DistantVentCap", Vector3(12.0, 10.05, -42.5), 0.58, 0.20, Color(0.17, 0.21, 0.22), false)
-
-	# Soft industrial haze helps separate the foreground from the distant skyline.
-	var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if world_env != null and world_env.environment != null:
-		world_env.environment.fog_enabled = true
-		world_env.environment.fog_light_color = Color(0.63, 0.70, 0.75)
-		world_env.environment.fog_density = 0.0018
-
-
-func _build_industrial_set_dressing() -> void:
-	# A compact maintenance and loading corner along the quiet rear-right edge.
-	# Every added prop is decorative/non-colliding and stays clear of the machine line.
-	_box("MaintenanceApron", Vector3(11.5, 0.025, -25.0), Vector3(6.2, 0.05, 7.0), Color(0.27, 0.30, 0.29), false)
-	for x in [8.55, 14.45]:
-		_box("MaintenanceBayYellowEdge", Vector3(x, 0.055, -25.0), Vector3(0.09, 0.02, 6.4), Color(0.83, 0.65, 0.23), false)
-	for z in [-28.15, -21.85]:
-		_box("MaintenanceBayYellowEdge", Vector3(11.5, 0.055, z), Vector3(5.9, 0.02, 0.09), Color(0.83, 0.65, 0.23), false)
-
-	# Steel service cabinet with vents, access door and status lamps.
-	_box("MaintenanceCabinetBase", Vector3(13.0, 0.18, -26.5), Vector3(1.65, 0.28, 1.0), Color(0.12, 0.16, 0.17), false)
-	_box("MaintenanceCabinet", Vector3(13.0, 1.05, -26.5), Vector3(1.5, 1.55, 0.88), Color(0.34, 0.40, 0.39), false)
-	_box("MaintenanceCabinetDoor", Vector3(13.0, 1.05, -26.04), Vector3(1.28, 1.30, 0.035), Color(0.25, 0.31, 0.31), false)
-	_box("MaintenanceCabinetHandle", Vector3(13.48, 1.05, -25.99), Vector3(0.055, 0.34, 0.06), Color(0.72, 0.73, 0.66), false)
-	for vent_y in [0.62, 0.76, 0.90, 1.04]:
-		_box("MaintenanceCabinetVent", Vector3(12.72, vent_y, -25.995), Vector3(0.32, 0.035, 0.025), Color(0.10, 0.14, 0.15), false)
-	for lamp_x in [12.72, 12.94, 13.16]:
-		_cylinder("MaintenanceStatusLamp", Vector3(lamp_x, 1.72, -25.99), 0.055, 0.035, Color(0.20, 0.72, 0.39), false)
-
-	# Palletized spare parts and two rugged shipping crates.
-	_box("SparePartsPallet", Vector3(9.75, 0.15, -26.4), Vector3(1.75, 0.20, 1.35), Color(0.40, 0.28, 0.17), false)
-	for slat_x in [-0.62, -0.20, 0.22, 0.64]:
-		_box("SparePartsPalletSlat", Vector3(9.75 + slat_x, 0.27, -26.4), Vector3(0.12, 0.055, 1.22), Color(0.53, 0.37, 0.22), false)
-	_box("ShippingCrateLower", Vector3(9.45, 0.72, -26.4), Vector3(1.05, 0.82, 0.95), Color(0.48, 0.34, 0.22), false)
-	_box("ShippingCrateUpper", Vector3(10.25, 0.61, -26.4), Vector3(0.62, 0.60, 0.72), Color(0.39, 0.31, 0.23), false)
-	for crate_x in [9.45, 10.25]:
-		_box("CrateReinforcementBand", Vector3(crate_x, 0.74, -25.91), Vector3(0.82, 0.07, 0.035), Color(0.22, 0.25, 0.24), false)
-
-	# Hose reel and a low workbench give the corner a clear maintenance purpose.
-	_box("WorkshopBenchTop", Vector3(11.55, 0.88, -22.8), Vector3(2.5, 0.16, 0.72), Color(0.31, 0.35, 0.34), false)
-	for leg_x in [10.55, 12.55]:
-		_box("WorkshopBenchLeg", Vector3(leg_x, 0.43, -22.8), Vector3(0.12, 0.78, 0.58), Color(0.16, 0.20, 0.21), false)
-	_box("WorkshopToolBox", Vector3(11.1, 1.12, -22.8), Vector3(0.62, 0.32, 0.48), Color(0.72, 0.34, 0.17), false)
-	_box("WorkshopToolBoxLid", Vector3(11.1, 1.30, -22.8), Vector3(0.66, 0.06, 0.52), Color(0.18, 0.23, 0.24), false)
-	_cylinder("HoseReelOuter", Vector3(12.35, 1.15, -22.8), 0.48, 0.16, Color(0.16, 0.22, 0.22), false)
-	_cylinder("HoseReelInner", Vector3(12.35, 1.15, -22.70), 0.29, 0.18, Color(0.72, 0.38, 0.16), false)
-
-	# Wall-mounted exhaust grille and service pipes add depth to the rear wall.
-	_box("RearWallExhaustFrame", Vector3(11.6, 2.45, -35.18), Vector3(2.0, 1.45, 0.12), Color(0.16, 0.21, 0.22), false)
-	_box("RearWallExhaustGrille", Vector3(11.6, 2.45, -35.09), Vector3(1.72, 1.18, 0.055), Color(0.34, 0.40, 0.40), false)
-	for vent_y in [2.02, 2.20, 2.38, 2.56, 2.74, 2.92]:
-		_box("RearWallExhaustSlat", Vector3(11.6, vent_y, -35.045), Vector3(1.58, 0.055, 0.025), Color(0.12, 0.17, 0.18), false)
-	for pipe_y in [1.05, 1.42]:
-		_box("RearWallServicePipe", Vector3(7.2, pipe_y, -35.12), Vector3(5.8, 0.09, 0.09), Color(0.42, 0.48, 0.46), false)
-	for bracket_x in [4.8, 6.8, 8.8, 10.8]:
-		_box("RearWallPipeBracket", Vector3(bracket_x, 1.24, -35.04), Vector3(0.10, 0.62, 0.12), Color(0.19, 0.24, 0.24), false)
-
-	# Small grated drain and a subtle service access cover in the apron.
-	_box("MaintenanceDrainFrame", Vector3(11.5, 0.061, -24.4), Vector3(1.25, 0.025, 0.72), Color(0.13, 0.17, 0.17), false)
-	for grate_x in range(0, 6):
-		_box("MaintenanceDrainSlot", Vector3(11.02 + float(grate_x) * 0.19, 0.079, -24.4), Vector3(0.055, 0.012, 0.60), Color(0.52, 0.55, 0.51), false)
-	_box("ServiceAccessCover", Vector3(13.45, 0.061, -23.65), Vector3(0.82, 0.025, 0.82), Color(0.22, 0.26, 0.25), false)
-	for edge in [-0.28, 0.0, 0.28]:
-		_box("ServiceAccessCoverRib", Vector3(13.45 + edge, 0.079, -23.65), Vector3(0.035, 0.012, 0.68), Color(0.48, 0.51, 0.48), false)
-
-
-func _build_apartment_block() -> void:
-	# Compact three-storey apartment block with a clear residential silhouette.
-	var center := Vector3(-12.8, 0.0, -10.4)
-	_box("ApartmentFoundation", center + Vector3(0, 0.18, 0), Vector3(4.9, 0.36, 5.4), Color(0.23, 0.27, 0.28), true)
-	_box("ApartmentMainFacade", center + Vector3(0, 2.45, 0), Vector3(4.55, 4.55, 5.05), Color(0.72, 0.66, 0.53), true)
-	_box("ApartmentRoofSlab", center + Vector3(0, 4.82, 0), Vector3(4.95, 0.24, 5.48), Color(0.16, 0.21, 0.23), true)
-	_box("ApartmentRoofParapetFront", center + Vector3(0, 5.12, 2.58), Vector3(4.9, 0.42, 0.16), Color(0.27, 0.32, 0.33), false)
-	_box("ApartmentRoofParapetBack", center + Vector3(0, 5.12, -2.58), Vector3(4.9, 0.42, 0.16), Color(0.27, 0.32, 0.33), false)
-	_box("ApartmentRoofParapetLeft", center + Vector3(-2.42, 5.12, 0), Vector3(0.16, 0.42, 5.1), Color(0.27, 0.32, 0.33), false)
-	_box("ApartmentRoofParapetRight", center + Vector3(2.42, 5.12, 0), Vector3(0.16, 0.42, 5.1), Color(0.27, 0.32, 0.33), false)
-	# Three floors of windows, trim and balconies facing the main yard.
-	for floor in range(3):
-		var y := 0.95 + float(floor) * 1.42
-		_box("ApartmentFloorBand", center + Vector3(0, y + 0.58, 2.57), Vector3(4.58, 0.10, 0.08), Color(0.88, 0.81, 0.66), false)
-		for x in [-1.35, 0.0, 1.35]:
-			_box("ApartmentWindowFrame", center + Vector3(x, y, 2.57), Vector3(0.82, 0.88, 0.10), Color(0.19, 0.27, 0.30), false)
-			_box("ApartmentWindowGlass", center + Vector3(x, y, 2.635), Vector3(0.65, 0.70, 0.035), Color(0.30, 0.57, 0.66), false)
-			_box("ApartmentWindowMullion", center + Vector3(x, y, 2.61), Vector3(0.055, 0.72, 0.025), Color(0.76, 0.79, 0.73), false)
-			_box("ApartmentBalconyFloor", center + Vector3(x, y - 0.48, 2.92), Vector3(1.08, 0.12, 0.72), Color(0.43, 0.46, 0.43), false)
-			_box("ApartmentBalconyRail", center + Vector3(x, y - 0.12, 3.25), Vector3(1.08, 0.48, 0.055), Color(0.14, 0.20, 0.22), false)
-			for rail_x in [-0.48, -0.16, 0.16, 0.48]:
-				_box("ApartmentBalconyBar", center + Vector3(x + rail_x, y - 0.12, 3.25), Vector3(0.035, 0.48, 0.06), Color(0.62, 0.67, 0.64), false)
-	# Main entrance and small canopy.
-	_box("ApartmentEntranceFrame", center + Vector3(0, 0.92, 2.59), Vector3(1.12, 1.85, 0.16), Color(0.19, 0.24, 0.25), false)
-	_box("ApartmentEntranceDoor", center + Vector3(0, 0.83, 2.70), Vector3(0.82, 1.62, 0.08), Color(0.38, 0.24, 0.15), false)
-	_box("ApartmentDoorGlass", center + Vector3(0, 1.16, 2.755), Vector3(0.48, 0.55, 0.035), Color(0.30, 0.58, 0.65), false)
-	_box("ApartmentCanopy", center + Vector3(0, 1.92, 2.92), Vector3(1.55, 0.14, 0.75), Color(0.13, 0.38, 0.36), false)
-	_box("ApartmentNamePlate", center + Vector3(0, 2.18, 2.62), Vector3(1.65, 0.28, 0.08), Color(0.10, 0.22, 0.23), false)
-	_add_wall_plaque("ApartmentNamePlateText", "RESIDENCE 01", center + Vector3(0, 2.18, 2.70), Vector2(1.65, 0.28), Color(0.10, 0.22, 0.23), Color(0.92, 0.84, 0.65), 22)
-	# Rooftop utility room, water tank and air-conditioning units.
-	_box("ApartmentRoofUtility", center + Vector3(1.35, 5.55, -1.45), Vector3(1.35, 0.75, 1.25), Color(0.42, 0.46, 0.44), false)
-	_cylinder("ApartmentWaterTank", center + Vector3(-1.25, 5.62, -1.55), 0.48, 0.95, Color(0.42, 0.53, 0.55), false)
-	for x in [-1.55, 1.55]:
-		_box("ApartmentAC", center + Vector3(x, 2.0, -2.62), Vector3(0.72, 0.55, 0.32), Color(0.72, 0.76, 0.73), false)
-		_box("ApartmentACGrill", center + Vector3(x, 2.0, -2.43), Vector3(0.42, 0.30, 0.035), Color(0.18, 0.24, 0.25), false)
-
-func _build_first_district_details() -> void:
-	# Cleaner pedestrian edge and a more lived-in entrance plaza.
-	_box("ResidentialSidewalk", Vector3(-4.0, 0.025, -10.2), Vector3(7.0, 0.05, 2.0), Color(0.72, 0.59, 0.42), false)
-	_box("MainWalkway", Vector3(-2.8, 0.035, -2.2), Vector3(2.1, 0.07, 10.0), Color(0.68, 0.54, 0.37), false)
-	for x in [-3.72, -2.85, -1.98]:
-		_box("WalkwayPaverJoint", Vector3(x, 0.075, -2.2), Vector3(0.035, 0.012, 9.8), Color(0.48, 0.37, 0.25), false)
-	# Raised planters, shrubs and low decorative edging.
-	for pos in [Vector3(-4.15, 0, -6.8), Vector3(2.2, 0, 10.5), Vector3(5.4, 0, 10.5)]:
-		_box("PlanterBase", pos + Vector3(0, 0.22, 0), Vector3(2.1, 0.44, 1.25), Color(0.30, 0.34, 0.31), true)
-		_box("PlanterSoil", pos + Vector3(0, 0.46, 0), Vector3(1.92, 0.08, 1.08), Color(0.24, 0.18, 0.12), false)
-		for shrub_x in [-0.58, 0.0, 0.58]:
-			var shrub := MeshInstance3D.new()
-			var shrub_mesh := SphereMesh.new()
-			shrub_mesh.radius = 0.38
-			shrub_mesh.height = 0.68
-			shrub.mesh = shrub_mesh
-			shrub.position = pos + Vector3(shrub_x, 0.82, 0)
-			shrub.material_override = _mat(Color(0.18, 0.38, 0.23))
-			add_child(shrub)
-	# Seating and waste sorting beside the entrance plaza.
-	_box("BenchSeat", Vector3(-2.6, 0.62, 4.2), Vector3(2.0, 0.16, 0.55), Color(0.42, 0.27, 0.16), false)
-	_box("BenchBack", Vector3(-2.6, 1.05, 4.45), Vector3(2.0, 0.72, 0.13), Color(0.42, 0.27, 0.16), false)
-	for x in [-3.35, -1.85]:
-		_box("BenchLeg", Vector3(x, 0.32, 4.2), Vector3(0.12, 0.58, 0.48), Color(0.16, 0.20, 0.21), false)
-	_make_bin(Vector3(0.8, 0, 11.0), Color(0.16, 0.48, 0.38), "WASTE")
-	# Pedestrian crossing stripes removed for a clean roadway.
-	# Extra warm lighting around the starting area.
-	_make_lamp(Vector3(5.5, 0, 7.5))
-	_make_lamp(Vector3(-5.0, 0, 13.0))
-
-
-	# More realistic street treatment: curbs, lane markings, drains and manholes.
-	# Keep the service-road edge clear for player and robot access.
-	_box("RoadRaisedCurb", Vector3(-10.72, 0.10, 1.0), Vector3(0.22, 0.20, 54.0), Color(0.48, 0.50, 0.48), false)
-	_box("RoadCurbHighlight", Vector3(-10.72, 0.205, 1.0), Vector3(0.24, 0.025, 54.0), Color(0.55, 0.57, 0.55), false)
-	# Keep the curb only along the normal roadside. The depot approach is an open
-	# service entrance, so no curb/highlight crosses the unloading access.
-	var curb_segment := Vector3(-5.28, 0.10, 9.0)
-	var curb_length := 34.0
-	_box("RoadRaisedCurb", curb_segment, Vector3(0.22, 0.20, curb_length), Color(0.48, 0.50, 0.48), false)
-	_box("RoadCurbHighlight", curb_segment + Vector3(0, 0.105, 0), Vector3(0.24, 0.025, curb_length), Color(0.55, 0.57, 0.55), false)
-	for z in range(-23, 27, 6):
-		_box("RoadCenterDash", Vector3(-8.0, 0.035, float(z)), Vector3(0.13, 0.025, 2.8), Color(0.72, 0.73, 0.69), false)
-	for z in [-17.0, 8.0, 23.0]:
-		_cylinder("RoadManhole", Vector3(-9.65, 0.045, z), 0.38, 0.045, Color(0.20, 0.23, 0.23), false)
-		_cylinder("RoadManholeInset", Vector3(-9.65, 0.071, z), 0.27, 0.012, Color(0.31, 0.34, 0.33), false)
-		_box("RoadDrain", Vector3(-5.48, 0.055, z), Vector3(0.30, 0.035, 1.0), Color(0.12, 0.15, 0.15), false)
-		for slot in range(4):
-			_box("RoadDrainSlot", Vector3(-5.48, 0.078, z - 0.34 + float(slot) * 0.22), Vector3(0.34, 0.012, 0.045), Color(0.48, 0.51, 0.49), false)
-	# Restrained architectural and utility details; avoid toy-like bright decoration.
-	var home_center := Vector3(-12.8, 0.0, -10.4)
-	for floor in range(3):
-		var window_y := 0.95 + float(floor) * 1.42
-		for window_x in [-1.35, 0.0, 1.35]:
-			_box("ApartmentConcreteSill", home_center + Vector3(window_x, window_y - 0.49, 2.70), Vector3(0.88, 0.10, 0.18), Color(0.48, 0.49, 0.46), false)
-			_box("ApartmentFacadeExpansionJoint", home_center + Vector3(window_x + 0.55, window_y + 0.48, 2.56), Vector3(0.035, 0.92, 0.035), Color(0.52, 0.50, 0.45), false)
-	for vent_x in [-0.72, 0.0, 0.72]:
-		_cylinder("ApartmentRoofExhaust", home_center + Vector3(vent_x, 5.48, 0.75), 0.13, 0.62, Color(0.31, 0.34, 0.34), false)
-		_cylinder("ApartmentRoofExhaustCap", home_center + Vector3(vent_x, 5.80, 0.75), 0.19, 0.08, Color(0.20, 0.23, 0.23), false)
-	_box("HouseGardenPath", Vector3(-9.2, 0.045, -6.0), Vector3(2.0, 0.08, 5.8), Color(0.43, 0.44, 0.42), false)
-	for z in [-7.8, -6.6, -5.4, -4.2]:
-		_box("GardenPathJoint", Vector3(-9.2, 0.09, z), Vector3(1.9, 0.018, 0.045), Color(0.30, 0.31, 0.30), false)
-	# Utility cabinet and a discreet service conduit beside the apartment.
-	_box("StreetUtilityCabinet", Vector3(-15.25, 0.72, -6.2), Vector3(0.72, 1.35, 0.62), Color(0.34, 0.38, 0.37), true)
-	_box("StreetUtilityCabinetDoor", Vector3(-14.87, 0.72, -6.2), Vector3(0.035, 1.12, 0.48), Color(0.24, 0.28, 0.28), false)
-	_box("StreetUtilityWarningPlate", Vector3(-14.84, 0.92, -6.2), Vector3(0.025, 0.22, 0.25), Color(0.62, 0.53, 0.31), false)
-
-func _upgrade_factory() -> void:
-	if factory_stage >= 5:
-		_set_message("Factory production line is fully upgraded!")
-		return
-	var costs := [0.0, 20.0, 55.0, 110.0, 190.0]
-	var cost: float = costs[factory_stage]
-	if money < cost:
-		_set_message("You need %.0f ZC to add the next factory machine." % cost)
-		return
-	if not await _pay_gradually(cost):
-		return
-	factory_stage += 1
-	_build_factory_expansion()
-	_refresh_factory_upgrade_button()
-	_update_ui()
-	_save_game()
-	var names := ["", "", "SHREDDER", "GRANULATOR", "TEDDY BEAR FACTORY", "PACKAGING + DELIVERY"]
-	_set_message("Factory expanded! %s connected to the conveyor." % names[factory_stage])
 
 func _refresh_factory_upgrade_button() -> void:
 	if not is_instance_valid(factory_upgrade_button):
@@ -2063,51 +1750,6 @@ func _build_factory_link(start_pos: Vector3, end_pos: Vector3) -> void:
 		cleat.set_meta("factory_link_phase", float(cleat_i) * length / float(cleat_count))
 		cleat.position.z = -length * 0.5 + float(cleat_i) * length / float(cleat_count)
 		factory_link_slats.append(cleat)
-
-func _create_world_action_button(node_name: String, title: String, world_position: Vector3, dimensions: Vector3, action: Callable, color: Color) -> Node3D:
-	var root := Node3D.new()
-	root.name = node_name
-	root.position = world_position
-	add_child(root)
-
-	var base := MeshInstance3D.new()
-	var base_mesh := BoxMesh.new()
-	base_mesh.size = dimensions + Vector3(0.28, 0.22, 0.18)
-	base.mesh = base_mesh
-	base.position.y = dimensions.y * 0.5
-	base.material_override = _mat(Color(0.055, 0.085, 0.09))
-	root.add_child(base)
-
-	var face := MeshInstance3D.new()
-	var face_mesh := BoxMesh.new()
-	face_mesh.size = dimensions
-	face.mesh = face_mesh
-	face.position.y = dimensions.y * 0.5 + 0.06
-	face.material_override = _mat(color)
-	root.add_child(face)
-
-	var area := Area3D.new()
-	area.name = "WorldButtonArea"
-	area.position.y = dimensions.y * 0.5 + 0.06
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = dimensions + Vector3(0.12, 0.12, 0.25)
-	collision.shape = shape
-	area.add_child(collision)
-	root.add_child(area)
-
-	var label := Label3D.new()
-	label.name = "WorldButtonLabel"
-	label.text = title
-	label.position = Vector3(0, dimensions.y * 0.5 + 0.07, dimensions.z * 0.5 + 0.02)
-	label.font_size = 30
-	label.pixel_size = 0.005
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.modulate = Color.WHITE
-	root.add_child(label)
-
-	area.input_event.connect(_on_world_action_input.bind(action))
-	return root
 
 func _create_gear_refill_button(world_position: Vector3, action: Callable) -> Node3D:
 	# Wall-mounted industrial control station; the front faces into the yard (-X).
@@ -3343,42 +2985,6 @@ func _purchase_upgrade_branch(branch: String) -> void:
 	await _purchase_skill_node(branch, next_level)
 
 
-func _add_skill_orbit(parent: Control, center: Vector2, radius: float) -> void:
-	var orbit := Line2D.new()
-	orbit.width = 2.0
-	orbit.default_color = Color(0.22, 0.55, 0.48, 0.22)
-	orbit.antialiased = true
-	for step in range(97):
-		var angle := TAU * float(step) / 96.0
-		orbit.add_point(center + Vector2(cos(angle), sin(angle)) * radius)
-	parent.add_child(orbit)
-
-func _skill_branch_color(branch: String) -> Color:
-	match branch:
-		"capacity": return Color(0.12, 0.62, 0.48)
-		"respawn": return Color(0.24, 0.78, 0.48)
-		"speed": return Color(0.20, 0.52, 0.88)
-		"range": return Color(0.65, 0.48, 0.90)
-		"unload": return Color(0.88, 0.57, 0.18)
-		"technology": return Color(0.18, 0.68, 0.78)
-		"supply": return Color(0.72, 0.48, 0.24)
-		"auto": return Color(0.30, 0.72, 0.38)
-		"bulk_pickup": return Color(0.18, 0.72, 0.58)
-		"luck": return Color(0.92, 0.72, 0.20)
-		"rare_drops": return Color(0.92, 0.78, 0.30)
-		"magnet_power": return Color(0.20, 0.78, 0.88)
-		"suction": return Color(0.12, 0.82, 0.70)
-		"drones": return Color(0.65, 0.78, 0.30)
-		"ground_robot": return Color(0.96, 0.66, 0.16)
-		"dispatch": return Color(0.16, 0.70, 0.82)
-		"fleet": return Color(0.90, 0.48, 0.22)
-		"truck_capacity": return Color(0.75, 0.52, 0.22)
-		"packaging": return Color(0.72, 0.32, 0.62)
-		"factory_truck_interval": return Color(0.18, 0.72, 0.62)
-		"waste_tank_unload": return Color(0.18, 0.78, 0.68)
-		"waste_tank_capacity": return Color(0.22, 0.68, 0.52)
-	return Color(0.25, 0.45, 0.42)
-
 func _skill_icon(branch: String) -> String:
 	match branch:
 		"capacity": return "🎒"
@@ -3408,44 +3014,6 @@ func _skill_icon(branch: String) -> String:
 		"waste_tank_unload": return "🗑️"
 		"waste_tank_capacity": return "🛢️"
 	return "◆"
-
-func _skill_hex_button_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0)
-	style.border_color = Color(0, 0, 0, 0)
-	style.shadow_size = 0
-	return style
-
-func _skill_node_style(color: Color, locked := false) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.corner_radius_top_left = 20
-	style.corner_radius_top_right = 20
-	style.corner_radius_bottom_left = 20
-	style.corner_radius_bottom_right = 20
-	style.border_width_left = 2
-	style.border_width_right = 2
-	style.border_width_top = 2
-	style.border_width_bottom = 5
-	style.border_color = color.lightened(0.48) if not locked else Color(0.20, 0.27, 0.28)
-	style.shadow_color = Color(0, 0, 0, 0.42)
-	style.shadow_size = 8
-	style.content_margin_left = 7
-	style.content_margin_right = 7
-	style.content_margin_top = 7
-	style.content_margin_bottom = 9
-	return style
-
-func _add_skill_connection(parent: Control, from_point: Vector2, to_point: Vector2, from_key: String, to_key: String) -> void:
-	var line := Line2D.new()
-	line.width = 5.0
-	line.default_color = Color(0.28, 0.78, 0.62, 0.9)
-	line.antialiased = true
-	line.add_point(from_point)
-	line.add_point(to_point)
-	line.visible = false
-	parent.add_child(line)
-	skill_connection_data.append({"line":line,"from":from_key,"to":to_key})
 
 func _skill_level(branch: String) -> int:
 	match branch:
@@ -3572,12 +3140,6 @@ func _refresh_upgrade_prices() -> void:
 				price_panel.add_theme_stylebox_override("panel", _button_style(Color(0.035, 0.15, 0.105) if money >= price else Color(0.16, 0.095, 0.07)))
 				level_label.text = "NEXT: LEVEL %d  •  %s" % [next_level, "READY" if money >= price else "NEED MORE ZC"]
 				level_label.add_theme_color_override("font_color", Color(0.40, 0.91, 0.72) if money >= price else Color(1.0, 0.68, 0.48))
-
-func _skill_key_owned(key: String) -> bool:
-	var parts := key.rsplit("_", true, 1)
-	if parts.size() != 2:
-		return false
-	return _skill_level(parts[0]) >= int(parts[1])
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -3933,11 +3495,6 @@ func _maintain_city_trash_supply() -> void:
 		_spawn_trash(amount)
 		_update_final_zone_label()
 		_set_message("CITY SUPPLY RESTORED: %d / 1,000" % _count_regular_trash())
-
-func _spawn_city_replenishment(amount: int) -> void:
-	# Compatibility wrapper for older save/progression paths; global cap applies.
-	_spawn_trash(amount)
-
 
 func _is_city_dump_trash(item: Node3D) -> bool:
 	if not is_instance_valid(item):
@@ -5313,26 +4870,6 @@ func _process_expansion_zone(_delta: float) -> void:
 	district_build_paid = 0.0
 
 
-func _complete_district_unlock() -> void:
-	district_build_active = false
-	district_no_money_notified = false
-	district_build_paid = 0.0
-	district_build_save_timer = 0.0
-	yard_stage += 1
-	var gate_index := yard_stage - 2
-	if gate_index >= 0 and gate_index < expansion_gates.size():
-		var gate := expansion_gates[gate_index]
-		if is_instance_valid(gate):
-			gate.queue_free()
-	if yard_stage == 2:
-		_spawn_district_two_trash(48)
-	else:
-		_spawn_trash(24)
-	_update_ui()
-	_refresh_expansion_world_button()
-	_save_game()
-	_set_message("DISTRICT %d UNLOCKED!" % yard_stage)
-
 func _recover_player() -> void:
 	if not is_instance_valid(player):
 		return
@@ -5355,11 +4892,6 @@ func _refresh_expansion_world_button() -> void:
 		zone.hide()
 	expansion_zone_blocked = false
 
-
-func _expansion_button_label(value: String) -> void:
-	var label := expansion_world_button.get_node_or_null("WorldButtonLabel") as Label3D
-	if is_instance_valid(label):
-		label.text = value
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
@@ -5498,62 +5030,11 @@ func _load_game() -> void:
 			tutorial_mission_stage += 1
 
 
-func _build_final_landfill_details() -> void:
-	# Low heap silhouettes turn the 60,000-unit field into one obvious landfill.
-	for heap in [
-		{"pos": Vector3(154.0, 0.18, -3.5), "scale": Vector3(13.0, 0.22, 8.5), "color": Color(0.24, 0.27, 0.23)},
-		{"pos": Vector3(168.0, 0.18, 2.5), "scale": Vector3(15.0, 0.26, 9.0), "color": Color(0.27, 0.28, 0.23)},
-		{"pos": Vector3(177.0, 0.16, -5.0), "scale": Vector3(8.0, 0.20, 6.5), "color": Color(0.22, 0.25, 0.22)}
-	]:
-		var mound := MeshInstance3D.new()
-		mound.name = "LandfillHeapBase"
-		var shape := SphereMesh.new()
-		shape.radius = 1.0
-		shape.height = 2.0
-		shape.radial_segments = 24
-		shape.rings = 12
-		mound.mesh = shape
-		mound.position = heap.pos
-		mound.scale = heap.scale
-		mound.material_override = _mat(heap.color)
-		add_child(mound)
-
-	# Retaining berms and a marked industrial perimeter.
-	for z in [-34.0, 34.0]:
-		_box("LandfillRetainingBerm", Vector3(160.0, 0.38, z), Vector3(88.0, 0.76, 0.65), Color(0.34, 0.35, 0.30), false)
-	for x in range(120, 205, 4):
-		for z in [-33.2, 33.2]:
-			_cylinder("LandfillFencePost", Vector3(float(x), 1.35, z), 0.075, 2.7, Color(0.20, 0.25, 0.24), false)
-	for z in range(-32, 33, 4):
-		for x in [117.0, 203.0]:
-			_cylinder("LandfillFencePost", Vector3(x, 1.35, float(z)), 0.075, 2.7, Color(0.20, 0.25, 0.24), false)
-	for rail_y in [0.72, 1.92]:
-		_box("LandfillFenceRailNorth", Vector3(162.0, rail_y, -33.2), Vector3(84.0, 0.08, 0.08), Color(0.25, 0.31, 0.29), false)
-		_box("LandfillFenceRailSouth", Vector3(162.0, rail_y, 33.2), Vector3(84.0, 0.08, 0.08), Color(0.25, 0.31, 0.29), false)
-	for light_x in [126.0, 194.0]:
-		for light_z in [-28.0, 28.0]:
-			_cylinder("LandfillFloodlightPole", Vector3(light_x, 5.0, light_z), 0.13, 10.0, Color(0.25, 0.29, 0.28), false)
-			_box("LandfillFloodlightHead", Vector3(light_x, 9.8, light_z), Vector3(1.25, 0.22, 0.55), Color(0.82, 0.78, 0.60), false)
-	_box("LandfillTruckScale", Vector3(130.0, 0.13, 0.0), Vector3(7.0, 0.22, 9.0), Color(0.19, 0.23, 0.23), false)
-	_box("LandfillScaleDeck", Vector3(130.0, 0.26, 0.0), Vector3(6.2, 0.08, 8.2), Color(0.39, 0.43, 0.41), false)
-	for z in [-3.8, 3.8]:
-		_box("LandfillScaleStripe", Vector3(130.0, 0.31, z), Vector3(5.8, 0.025, 0.12), Color(0.91, 0.72, 0.25), false)
-	_box("LandfillProgressSign", Vector3(190.0, 2.4, -23.0), Vector3(8.5, 4.0, 0.35), Color(0.10, 0.17, 0.16), false)
-	_label_3d("FINAL CLEANUP\n60,000 UNITS", Vector3(190.0, 2.35, -22.78), 0.42)
-	for x in range(140, 185, 8):
-		_box("LandfillLaneMarking", Vector3(float(x), 0.10, 25.0), Vector3(3.0, 0.025, 0.14), Color(0.87, 0.72, 0.32), false)
-
-
-
 func _recycling_item_value(bulky: bool) -> float:
 	var factory_multipliers := [1.0, 1.6, 2.5, 3.6, 4.8]
 	var factory_multiplier: float = factory_multipliers[clampi(factory_stage - 1, 0, 4)]
 	var upgrade_multiplier := 1.0 + float(trash_value_upgrade_level - 1) * 0.25
 	return 0.5 * recycling_bonus * factory_multiplier * upgrade_multiplier * (2.0 if bulky else 1.0)
-
-func _sorting_robot_item_reward() -> float:
-	var factory_multipliers := [1.0, 1.6, 2.5, 3.6, 4.8]
-	return 0.35 * factory_multipliers[clampi(factory_stage - 1, 0, 4)]
 
 func _factory_row_unit_price(row: int) -> float:
 	var prices := [12.0, 15.0, 10.0, 24.0, 15.0]
@@ -6643,15 +6124,6 @@ func _upgrade_factory_truck_interval() -> void:
 	_save_game()
 	_set_message("Factory trucks now arrive every %.0f seconds after loading." % _factory_truck_arrival_interval())
 
-func _city_dump_trash_count() -> int:
-	var count := 0
-	for item in trash_nodes:
-		if is_instance_valid(item):
-			var p := item.global_position
-			if p.x >= 121.9 and p.x <= 127.5 and p.z >= -3.2 and p.z <= 3.2:
-				count += 1
-	return count
-
 func _apply_rare_drop(item: Node3D, rng: RandomNumberGenerator) -> void:
 	var chances := _rare_drop_chances()
 	var roll := rng.randf()
@@ -6659,20 +6131,6 @@ func _apply_rare_drop(item: Node3D, rng: RandomNumberGenerator) -> void:
 		item.set_meta("rare_type", "gold")
 	elif chances.x > 0.0 and roll < chances.x + chances.y:
 		item.set_meta("rare_type", "silver")
-
-func _spawn_city_trash(amount: int) -> int:
-	var spawned := 0
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var allowed := mini(amount, maxi(0, 1000 - _count_regular_trash()))
-	for i in range(allowed):
-		var item := Node3D.new()
-		item.set_script(TRASH_SCRIPT)
-		item.position = Vector3(rng.randf_range(122.05, 127.55), 0.05, rng.randf_range(-2.75, 2.65))
-		add_child(item)
-		trash_nodes.append(item)
-		spawned += 1
-	return spawned
 
 func _spawn_final_cleanup_trash() -> void:
 	# Each interactive salvage bundle represents up to 100 visible landfill units.
@@ -7951,18 +7409,6 @@ func _make_bin(pos: Vector3, color: Color, label_text: String) -> void:
 	_box("BinLabelPlate", pos + Vector3(0, 1.02, -0.755), Vector3(0.88, 0.30, 0.035), Color(0.035, 0.08, 0.09), false)
 	_label_3d(label_text, pos + Vector3(0, 1.02, -0.79), 0.18)
 
-func _make_pallet(pos: Vector3) -> void:
-	for z in [-0.55, 0.0, 0.55]:
-		_box("PalletDeckBoard", pos + Vector3(0, 0.14, z), Vector3(2.2, 0.20, 0.30), Color(0.48, 0.32, 0.18), false)
-	for x in [-0.75, 0.0, 0.75]:
-		_box("PalletBlock", pos + Vector3(x, 0.0, 0), Vector3(0.30, 0.18, 1.45), Color(0.30, 0.21, 0.14), false)
-	_box("Crate", pos + Vector3(0, 0.9, 0), Vector3(1.45, 1.4, 1.25), Color(0.52, 0.35, 0.19), true)
-	for y in [0.30, 0.68, 1.06, 1.44]:
-		_box("CrateFrontSlat", pos + Vector3(0, y, 0.64), Vector3(1.48, 0.07, 0.07), Color(0.34, 0.23, 0.14), false)
-	for x in [-0.68, 0.68]:
-		_box("CrateCornerBrace", pos + Vector3(x, 0.9, 0.68), Vector3(0.09, 1.38, 0.08), Color(0.27, 0.19, 0.12), false)
-	_box("CrateMetalLabel", pos + Vector3(0, 0.92, 0.70), Vector3(0.46, 0.24, 0.035), Color(0.16, 0.20, 0.19), false)
-
 func _make_barrel(pos: Vector3, color: Color) -> void:
 	_cylinder("BarrelBody", pos + Vector3(0, 0.60, 0), 0.47, 1.20, color, false)
 	_cylinder("BarrelTop", pos + Vector3(0, 1.22, 0), 0.45, 0.055, Color(0.24, 0.28, 0.28), false)
@@ -7971,18 +7417,6 @@ func _make_barrel(pos: Vector3, color: Color) -> void:
 	_cylinder("BarrelCap", pos + Vector3(0.18, 1.27, 0.08), 0.09, 0.035, Color(0.72, 0.75, 0.70), false)
 	_cylinder("BarrelPlug", pos + Vector3(-0.16, 1.27, -0.08), 0.065, 0.035, Color(0.12, 0.16, 0.17), false)
 	_box("BarrelHazardStripe", pos + Vector3(0, 0.68, -0.475), Vector3(0.48, 0.13, 0.025), Color(0.95, 0.76, 0.16), false)
-
-func _make_tire_stack(pos: Vector3) -> void:
-	for i in range(3):
-		var tire := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.28
-		torus.outer_radius = 0.52
-		tire.mesh = torus
-		tire.position = pos + Vector3(0, 0.38 + i * 0.45, 0)
-		tire.rotation_degrees.x = 90
-		tire.material_override = _mat(Color(0.055, 0.065, 0.07))
-		add_child(tire)
 
 func _make_lamp(pos: Vector3) -> void:
 	_cylinder("LampPost", pos + Vector3(0, 2.6, 0), 0.09, 5.2, Color(0.16, 0.19, 0.20), false)
@@ -7993,17 +7427,6 @@ func _make_lamp(pos: Vector3) -> void:
 	light.light_energy = 0.45
 	light.omni_range = 7.0
 	add_child(light)
-
-func _make_tree(pos: Vector3) -> void:
-	_cylinder("TreeTrunk", pos + Vector3(0, 1.0, 0), 0.22, 2.0, Color(0.32, 0.21, 0.13), false)
-	var crown := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 1.8
-	crown.mesh = sphere
-	crown.position = pos + Vector3(0, 2.35, 0)
-	crown.material_override = _mat(Color(0.18, 0.36, 0.23))
-	add_child(crown)
 
 func _add_wall_plaque(node_name: String, value: String, pos: Vector3, dimensions: Vector2, plate_color: Color, text_color: Color, font_px: int) -> void:
 	# Physical plaque sits flush on the facade; lettering is fixed to the wall,
@@ -8118,156 +7541,6 @@ func _button_style(color: Color) -> StyleBoxFlat:
 	style.border_width_bottom = 3
 	style.border_color = Color(0.04, 0.17, 0.16)
 	return style
-
-
-func _build_city_polish() -> void:
-	# Small public squares in the spare blocks: all props stay off streets,
-	# alleys and building lots so the player and trucks keep clear routes.
-	for district_x in [32.0, 64.0]:
-		var park_z := 14.0 if district_x < 48.0 else -14.0
-		_box("CityPocketParkBase", Vector3(district_x, 0.035, park_z), Vector3(8.4, 0.07, 6.8), Color(0.30, 0.43, 0.29), false)
-		_box("ParkPath", Vector3(district_x, 0.078, park_z), Vector3(1.35, 0.025, 6.2), Color(0.67, 0.63, 0.52), false)
-		_box("ParkCrossPath", Vector3(district_x, 0.082, park_z), Vector3(7.8, 0.025, 1.05), Color(0.67, 0.63, 0.52), false)
-		for side in [-1.0, 1.0]:
-			var planter_pos := Vector3(district_x + side * 3.0, 0.10, park_z - 2.2)
-			_box("ParkPlanter", planter_pos, Vector3(1.25, 0.22, 1.05), Color(0.43, 0.29, 0.18), false)
-			_cylinder("ParkShrub", planter_pos + Vector3(0, 0.42, 0), 0.43, 0.62, Color(0.19, 0.39, 0.20), false)
-			_make_bench(Vector3(district_x + side * 2.55, 0.0, park_z + 1.75))
-		_build_neighborhood_tree(Vector3(district_x - 2.5, 0.0, park_z + 1.8))
-		_build_neighborhood_tree(Vector3(district_x + 2.5, 0.0, park_z + 1.8))
-		_make_lamp(Vector3(district_x - 4.5, 0.0, park_z))
-		_make_lamp(Vector3(district_x + 4.5, 0.0, park_z))
-
-		# Street furniture and waste bins at the edge of the pedestrian zone.
-		_make_bin(Vector3(district_x - 4.0, 0.0, park_z - 3.5), Color(0.16, 0.48, 0.34), "CITY")
-		_box("BusStopSignPole", Vector3(district_x + 4.0, 1.25, -5.0 if district_x < 48.0 else 5.0), Vector3(0.09, 2.5, 0.09), Color(0.18, 0.22, 0.23), false)
-		_box("BusStopSign", Vector3(district_x + 4.0, 2.25, -5.0 if district_x < 48.0 else 5.0), Vector3(0.72, 0.82, 0.12), Color(0.10, 0.39, 0.68), false)
-		_label_3d("BUS", Vector3(district_x + 4.0, 2.22, -4.91 if district_x < 48.0 else 5.09), 0.16)
-
-	# Marked parking pockets along the outer edge, not on the central road.
-	for car_pos in [Vector3(20.0, 0.0, -15.5), Vector3(44.0, 0.0, 15.5), Vector3(52.0, 0.0, 15.5), Vector3(76.0, 0.0, -15.5)]:
-		_box("StreetParkingBay", car_pos + Vector3(0, 0.018, 0), Vector3(4.4, 0.025, 2.35), Color(0.36, 0.39, 0.36), false)
-		_box("ParkingBayStripeA", car_pos + Vector3(-2.05, 0.04, 0), Vector3(0.07, 0.018, 2.2), Color(0.88, 0.85, 0.72), false)
-		_box("ParkingBayStripeB", car_pos + Vector3(2.05, 0.04, 0), Vector3(0.07, 0.018, 2.2), Color(0.88, 0.85, 0.72), false)
-		_make_parked_car(car_pos)
-
-	# Extra curb stones and pedestrian crossing marks are visual only.
-	for district_x in [32.0, 64.0]:
-		for z_side in [-4.1, 4.1]:
-			for x_offset in range(-13, 14, 2):
-				_box("StreetCurbStone", Vector3(district_x + float(x_offset), 0.075, z_side), Vector3(1.75, 0.13, 0.22), Color(0.59, 0.60, 0.55), false)
-		# Intersection cross-street paint removed; keep the curb stones only.
-
-
-
-func _build_city_life_details() -> void:
-	# Traffic signals at the main connected-road junctions; crosswalk paint is generated once elsewhere.
-	for crossing_x in [16.0, 48.0, 80.0, 104.0]:
-		for side in [-1.0, 1.0]:
-			var signal_pos := Vector3(crossing_x + side * 4.2, 0.0, -4.8)
-			_box("TrafficSignalPole", signal_pos + Vector3(0, 1.65, 0), Vector3(0.10, 3.3, 0.10), Color(0.17, 0.21, 0.22), false)
-			_box("TrafficSignalHousing", signal_pos + Vector3(0, 3.0, 0), Vector3(0.34, 0.86, 0.28), Color(0.08, 0.11, 0.12), false)
-			for lamp_index in range(3):
-				_cylinder("TrafficSignalLamp", signal_pos + Vector3(0, 3.28 - float(lamp_index) * 0.27, 0.16), 0.075, 0.055, [Color(0.82, 0.18, 0.13), Color(0.91, 0.68, 0.16), Color(0.20, 0.72, 0.36)][lamp_index], false)
-
-	# Trees and benches fill spare sidewalk pockets without blocking lanes.
-	for tree_pos in [
-		Vector3(18.0, 0.0, -18.0), Vector3(44.0, 0.0, 18.0),
-		Vector3(50.0, 0.0, -18.0), Vector3(76.0, 0.0, 18.0),
-		Vector3(84.0, 0.0, -18.0), Vector3(108.0, 0.0, 18.0)
-	]:
-		_build_neighborhood_tree(tree_pos)
-	for bench_pos in [Vector3(27.0, 0.0, 17.0), Vector3(59.0, 0.0, -17.0), Vector3(91.0, 0.0, 17.0)]:
-		_make_bench(bench_pos)
-
-	# District signs make the long boulevard easier to read.
-	for marker in [
-		{"x": 16.0, "name": "RESIDENTIAL"},
-		{"x": 48.0, "name": "CIVIC"},
-		{"x": 80.0, "name": "MARKET"}
-	]:
-		_box("DistrictWelcomeSignPost", Vector3(float(marker.x), 1.55, -31.5), Vector3(0.12, 3.1, 0.12), Color(0.20, 0.25, 0.24), false)
-		_box("DistrictWelcomeSignBoard", Vector3(float(marker.x), 2.65, -31.5), Vector3(5.0, 1.0, 0.18), Color(0.12, 0.27, 0.25), false)
-		_label_3d(String(marker.name), Vector3(float(marker.x), 2.68, -31.36), 0.20)
-
-
-func _build_commercial_district() -> void:
-	# Detailed commercial quarter with a boulevard, six stores and a public plaza.
-	_box("MarketBoulevard", Vector3(96, 0.022, 0), Vector3(31.0, 0.045, 6.2), Color(0.105, 0.13, 0.15), false)
-	for side_z in [-4.0, 4.0]:
-		_box("MarketStoneSidewalk", Vector3(96, 0.06, side_z), Vector3(31.0, 0.12, 1.65), Color(0.58, 0.57, 0.51), false)
-		for x in range(82, 111, 2):
-			_box("MarketPavingJoint", Vector3(float(x), 0.126, side_z), Vector3(0.025, 0.008, 1.55), Color(0.42, 0.43, 0.40), false)
-	for x in range(82, 111, 4):
-		_box("MarketRoadDash", Vector3(float(x), 0.055, 0), Vector3(1.75, 0.012, 0.11), Color(0.91, 0.80, 0.55), false)
-
-	var shop_names: Array[String] = ["GROCERY", "BAKERY", "COFFEE", "MARKET", "FLOWERS", "TOOLS"]
-	var shop_colors: Array[Color] = [
-		Color(0.76, 0.56, 0.30), Color(0.70, 0.36, 0.25),
-		Color(0.32, 0.48, 0.53), Color(0.48, 0.57, 0.40),
-		Color(0.68, 0.43, 0.53), Color(0.42, 0.49, 0.58)
-	]
-	var shop_xs: Array[float] = [85.5, 96.0, 106.5]
-	for i in range(3):
-		_build_market_shop(Vector3(shop_xs[i], 0, -23.5), shop_names[i], shop_colors[i], i)
-		_build_market_shop(Vector3(shop_xs[i], 0, 23.5), shop_names[i + 3], shop_colors[i + 3], i + 3)
-
-	# A proper civic square, with a tiered fountain, pavers, planters and seating.
-	var plaza := Vector3(94.5, 0, 13.0)
-	_box("MarketSquareBase", plaza + Vector3(0, 0.055, 0), Vector3(6.0, 0.11, 10.0), Color(0.61, 0.59, 0.51), false)
-	for x in range(92, 97, 2):
-		_box("MarketSquarePaverLine", Vector3(float(x), 0.116, 13), Vector3(0.025, 0.008, 9.6), Color(0.45, 0.46, 0.42), false)
-	for z in [8.0, 18.0]:
-		_box("MarketSquareBorder", Vector3(94.5, 0.14, z), Vector3(6.0, 0.08, 0.12), Color(0.34, 0.37, 0.34), false)
-	_cylinder("FountainLowerBasin", Vector3(94.5, 0.32, 13), 2.0, 0.48, Color(0.43, 0.48, 0.47), false)
-	_cylinder("FountainWater", Vector3(94.5, 0.57, 13), 1.72, 0.06, Color(0.18, 0.55, 0.68), false)
-	_cylinder("FountainColumn", Vector3(94.5, 0.92, 13), 0.34, 0.72, Color(0.68, 0.67, 0.60), false)
-	_cylinder("FountainTopBowl", Vector3(94.5, 1.34, 13), 0.82, 0.18, Color(0.55, 0.61, 0.59), false)
-	_cylinder("FountainJet", Vector3(94.5, 1.70, 13), 0.10, 0.62, Color(0.26, 0.66, 0.78), false)
-	for corner in [Vector3(92.5, 0, 9), Vector3(96.5, 0, 9), Vector3(92.5, 0, 17), Vector3(96.5, 0, 17)]:
-		_box("MarketPlanterStone", corner + Vector3(0, 0.35, 0), Vector3(1.8, 0.7, 1.5), Color(0.36, 0.38, 0.34), false)
-		_cylinder("MarketPlanterShrub", corner + Vector3(0, 0.95, 0), 0.62, 0.9, Color(0.17, 0.37, 0.20), false)
-	for bench in [Vector3(92, 0, 13), Vector3(96.5, 0, 13)]:
-		_make_bench(bench)
-
-	# Four parking bays are kept clear of the boulevard and plaza.
-	for car in [Vector3(84.0, 0, 11.0), Vector3(108.0, 0, 11.0), Vector3(84.0, 0, -11.0), Vector3(108.0, 0, -11.0)]:
-		_box("MarketParkingBay", car + Vector3(0, 0.02, 0), Vector3(4.4, 0.025, 2.35), Color(0.34, 0.37, 0.35), false)
-		_box("MarketParkingStripeL", car + Vector3(-2.05, 0.04, 0), Vector3(0.07, 0.02, 2.2), Color(0.90, 0.86, 0.72), false)
-		_box("MarketParkingStripeR", car + Vector3(2.05, 0.04, 0), Vector3(0.07, 0.02, 2.2), Color(0.90, 0.86, 0.72), false)
-		_make_parked_car(car)
-
-	for lamp_x in [82.5, 91.0, 101.0, 109.5]:
-		_make_lamp(Vector3(lamp_x, 0, -5.2))
-		_make_lamp(Vector3(lamp_x, 0, 5.2))
-	for bin_pos in [Vector3(89, 0, 5.1), Vector3(103, 0, -5.1)]:
-		_make_bin(bin_pos, Color(0.12, 0.42, 0.34), "MARKET")
-
-
-func _build_ad_billboards() -> void:
-	# Full-size roadside advertising structures: grounded supports, steel frames,
-	# double-sided panels and illuminated lettering. They are decorative only.
-	_create_ad_billboard(
-		Vector3(16.0, 0.0, -8.5),
-		"ZEKA MEDIA",
-		"CREATE. SHARE. DISCOVER.",
-		Color(0.08, 0.20, 0.34),
-		Color(0.10, 0.78, 0.82)
-	)
-	_create_ad_billboard(
-		Vector3(48.0, 0.0, 8.5),
-		"SAVE THE CITY",
-		"EVERY PIECE OF TRASH COUNTS",
-		Color(0.08, 0.27, 0.19),
-		Color(0.83, 0.76, 0.31)
-	)
-	_create_ad_billboard(
-		Vector3(80.0, 0.0, -8.5),
-		"PLAY ZEKA CITY",
-		"CLEANUP EMPIRE  •  BUILD A CLEANER WORLD",
-		Color(0.24, 0.13, 0.29),
-		Color(0.93, 0.57, 0.20)
-	)
 
 
 func _create_ad_billboard(center: Vector3, headline: String, subtitle: String, panel_color: Color, accent_color: Color) -> void:
