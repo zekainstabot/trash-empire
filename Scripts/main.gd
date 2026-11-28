@@ -1399,8 +1399,7 @@ func _build_connected_city_streets() -> void:
 		_box("NeighborhoodConnectorRoad", Vector3(street_x, 0.025, 0.0), Vector3(5.2, 0.05, 74.0), asphalt, false)
 		for edge_x in [street_x - 3.0, street_x + 3.0]:
 			_box("ConnectorCurb", Vector3(edge_x, 0.075, 0.0), Vector3(0.18, 0.15, 74.0), curb, false)
-		for dash_z in range(-25, 26, 8):
-			_box("ConnectorRoadMarking", Vector3(street_x, 0.055, float(dash_z)), Vector3(0.12, 0.012, 3.0), Color(0.88, 0.81, 0.62), false)
+		# No transverse or dashed paint on connector streets: keep alley junctions visually open.
 	# Small paved junction aprons blend the intersections into the existing avenues.
 	for street_x in [16.0, 48.0, 80.0, 104.0]:
 		for street_z in [-29.0, 0.0, 29.0]:
@@ -1421,9 +1420,7 @@ func _build_random_residential_blocks() -> void:
 			_box("NeighborhoodAlley", Vector3(lane_x, 0.019, 0.0), Vector3(3.6, 0.037, 25.0), Color(0.17, 0.20, 0.20), false)
 			for side_z in [-12.8, 12.8]:
 				_box("AlleyCurb", Vector3(lane_x + 2.0, 0.055, side_z), Vector3(0.12, 0.11, 3.0), Color(0.58, 0.59, 0.53), false)
-		# Short dashed center markings, purely visual and non-blocking.
-		for mark_x in range(int(district_x - 13), int(district_x + 14), 4):
-			_box("NeighborhoodRoadMarking", Vector3(float(mark_x), 0.045, 0.0), Vector3(1.8, 0.012, 0.10), Color(0.88, 0.80, 0.57), false)
+		# Keep neighborhood roads and alley entrances free of painted bars and dashes.
 
 	var lots: Array[Vector3] = [
 		Vector3(21.0, 0.0, -24.0), Vector3(32.0, 0.0, -24.0),
