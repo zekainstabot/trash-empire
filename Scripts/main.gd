@@ -705,8 +705,10 @@ func _build_city_rework_layout() -> void:
 		# Crosswalk stripes and transverse stop bars intentionally removed.
 		# Keep intersections completely clear; only longitudinal road markings remain.
 
+		# Keep center lines on the cross streets, but leave the full boulevard
+		# junction opening clear: no painted bars may span across the intersection.
 		for offset in [-0.13, 0.13]:
-			for segment in [[-37.0, -32.5], [-25.0, -19.0], [-4.0, 4.0], [19.0, 25.0], [32.5, 37.0]]:
+			for segment in [[-37.0, -32.5], [-25.0, -19.0], [19.0, 25.0], [32.5, 37.0]]:
 				var line_start: float = segment[0]
 				var line_end: float = segment[1]
 				_box("CrossStreetDoubleYellow", Vector3(street_x + offset, 0.064, (line_start + line_end) * 0.5), Vector3(0.075, 0.025, line_end - line_start), road_yellow, false)
