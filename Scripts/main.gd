@@ -658,7 +658,11 @@ func _build_city_rework_layout() -> void:
 	for patch_x in range(-10, 111, 18):
 		_box("BoulevardAsphaltPatch", Vector3(float(patch_x), 0.052, 0.0), Vector3(8.0, 0.006, 7.65), road_worn, false)
 	for side in [-1.0, 1.0]:
-		_box("BoulevardCurb", Vector3(49.0, 0.09, side * 4.25), Vector3(126.0, 0.18, 0.28), curb, true)
+		# Raised curb sections stop before every cross street, leaving the full junction opening traversable.
+		for curb_segment in [[-14.0, 12.0], [20.0, 44.0], [52.0, 76.0], [84.0, 100.0], [108.0, 112.0]]:
+			var curb_start: float = curb_segment[0]
+			var curb_end: float = curb_segment[1]
+			_box("BoulevardCurb", Vector3((curb_start + curb_end) * 0.5, 0.09, side * 4.25), Vector3(curb_end - curb_start, 0.18, 0.28), curb, true)
 		_box("BoulevardEdgeLine", Vector3(49.0, 0.061, side * 3.72), Vector3(126.0, 0.025, 0.12), road_white, false)
 		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
 		_add_sidewalk_x_segments("BoulevardGrassVerge", -14.0, 112.0, 0.025, 0.05, side * 8.45, 0.9, grass.lightened(0.08), [16.0, 48.0, 80.0, 104.0], 13.0)
