@@ -683,7 +683,8 @@ func _build_city_rework_layout() -> void:
 		_box("CityCrossStreet", Vector3(street_x, 0.028, 0.0), Vector3(6.8, 0.056, 74.0), road_asphalt, false)
 		for side in [-1.0, 1.0]:
 			# Break the raised curb at the boulevard crossings for wheelchair access.
-			for curb_segment in [[-37.0, -8.0], [-4.0, 4.0], [8.0, 37.0]]:
+			# Leave the entire road opening clear; no raised curb may cross the drivable lane.
+			for curb_segment in [[-37.0, -8.0], [8.0, 37.0]]:
 				var curb_start: float = curb_segment[0]
 				var curb_end: float = curb_segment[1]
 				_box("CrossStreetCurb", Vector3(street_x + side * 3.55, 0.09, (curb_start + curb_end) * 0.5), Vector3(0.22, 0.18, curb_end - curb_start), curb, true)
