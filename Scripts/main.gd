@@ -4448,7 +4448,7 @@ func _process_helper_drones(delta: float) -> void:
 	if drone_level <= 0 or not is_instance_valid(player):
 		return
 	var interval := maxf(0.75, 3.2 - float(drone_level - 1) * 0.65)
-	var drone_speed := (5.0 + float(drone_level - 1) * 1.5) * (1.0 + float(drone_speed_upgrade_level) * 0.20)
+	var drone_speed := (2.4 + float(drone_level - 1) * 0.18) * (1.0 + float(drone_speed_upgrade_level) * 0.08)
 	for i in range(mini(drone_level, helper_drones.size())):
 		var drone := helper_drones[i]
 		if not is_instance_valid(drone) or not drone.visible:
