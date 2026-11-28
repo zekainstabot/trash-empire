@@ -3863,7 +3863,7 @@ func _process_street_sweeper(delta: float) -> void:
 			var dump_point := _factory_waste_drop_point()
 			dump_point.y = sweeper.global_position.y
 			_face_travel_direction(sweeper, dump_point, delta, 5.0)
-			_drive_street_sweeper(sweeper, dump_point, 5.0)
+			_drive_street_sweeper(sweeper, dump_point, 2.4)
 			if sweeper.global_position.distance_to(dump_point) <= 1.1:
 				if waste_tank_built and waste_tank_inventory < _waste_tank_capacity():
 					var delivered := mini(cargo, _waste_tank_capacity() - waste_tank_inventory)
@@ -3890,7 +3890,7 @@ func _process_street_sweeper(delta: float) -> void:
 		var travel := waypoint - sweeper.global_position
 		if travel.length() > 0.10:
 			_face_travel_direction(sweeper, waypoint, delta, 3.0)
-			_drive_street_sweeper(sweeper, waypoint, 3.6)
+			_drive_street_sweeper(sweeper, waypoint, 1.8)
 		else:
 			sweeper.set_meta("route_index", (route_index + 1) % street_sweeper_route.size())
 		# Brushes only pick up litter physically placed on the asphalt surface.
@@ -4628,7 +4628,7 @@ func _process_ground_collector(delta: float) -> void:
 	if ground_robot_level <= 0 or not is_instance_valid(ground_collector):
 		return
 	var rover := ground_collector
-	var speed := 3.0 + float(ground_robot_level - 1) * 1.15
+	var speed := 2.0 + float(maxi(ground_robot_level - 1, 0)) * 0.45
 	var capacity_slots := 3 + maxi(ground_robot_level - 1, 0) * 2
 	rover.set_meta("cargo_capacity", capacity_slots)
 	var previous_position: Vector3 = rover.get_meta("previous_position", rover.global_position)
