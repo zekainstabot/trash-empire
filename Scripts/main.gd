@@ -6604,7 +6604,10 @@ func _spawn_factory_stage_item(row: int, stage: int, at_loading_end: bool = fals
 	add_child(item)
 	var first_machine := row * 3 + 1
 	var next_machine_exists := not at_loading_end and stage < 2 and mega_factory_built_count >= first_machine + stage + 1
-	var stage_start_x := 153.8 + float(stage) * 13.0 + 5.0
+	# Spawn each processed item at the physical discharge mouth on the
+	# right/front side of its producing machine, never halfway along the belt.
+	var producing_machine_x := 151.0 + float(stage) * 13.0
+	var stage_start_x := producing_machine_x + 2.45
 	var target_x := 198.0
 	var target_z := _factory_row_z(row)
 	if next_machine_exists:
