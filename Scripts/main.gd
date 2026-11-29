@@ -610,67 +610,56 @@ func _build_world_bounds() -> void:
 
 
 func _build_city_rework_layout() -> void:
-	# One master-planned urban district: continuous ground, clear street hierarchy,
-	# aligned blocks and a consistent architectural/material language.
-	var terrain := Color(0.22, 0.29, 0.27)
-	var paving := Color(0.39, 0.39, 0.35)
-	var sidewalk := Color(0.55, 0.51, 0.43)
-	var curb := Color(0.68, 0.63, 0.53)
+	# Clean continuous city surface: road/footpath layers are placed without
+	# overlapping strips, grass islands, or duplicated intersection pavement.
+	var terrain := Color(0.20, 0.25, 0.24)
 	var asphalt := Color(0.085, 0.098, 0.105)
-	var white := Color(0.83, 0.84, 0.79)
+	var sidewalk := Color(0.52, 0.49, 0.43)
+	var curb := Color(0.64, 0.60, 0.52)
+	var white := Color(0.82, 0.83, 0.79)
 	var yellow := Color(0.91, 0.68, 0.20)
 
-	# One uninterrupted city base removes the patchwork-ground appearance.
 	_box("CityTerrain", Vector3(49.0, -0.34, 0.0), Vector3(126.0, 0.68, 74.0), terrain, true)
-	_box("CityUnifiedPaving", Vector3(49.0, 0.018, 0.0), Vector3(126.0, 0.045, 74.0), paving, false)
+	_box("CityUnifiedPaving", Vector3(49.0, 0.025, 0.0), Vector3(126.0, 0.07, 74.0), sidewalk, false)
 	_box("FinalCleanupGroundWest", Vector3(121.25, -0.34, 0.0), Vector3(18.5, 0.68, 74.0), terrain, true)
 	_box("FinalCleanupGroundEast", Vector3(205.0, -0.34, 0.0), Vector3(6.0, 0.68, 74.0), terrain, true)
 	_box("DroneHubAnnexGround", Vector3(130.0, -0.34, 0.0), Vector3(18.0, 0.68, 15.0), terrain, true)
-	_box("DroneHubAccessPath", Vector3(130.0, 0.045, 5.0), Vector3(5.5, 0.07, 5.5), sidewalk, false)
+	_box("DroneHubAccessPath", Vector3(130.0, 0.09, 5.0), Vector3(5.5, 0.08, 5.5), sidewalk, false)
 
-	# Main boulevard, continuous promenades and four connected cross streets.
-	_box("CityGrandBoulevard", Vector3(49.0, 0.065, 0.0), Vector3(126.0, 0.09, 9.2), asphalt, false)
+	# Main street and cross streets use broad asphalt with a single curb and
+	# sidewalk strip each. The intersections are intentionally left unmarked.
+	_box("CityGrandBoulevard", Vector3(49.0, 0.11, 0.0), Vector3(126.0, 0.12, 9.2), asphalt, false)
 	for side in [-1.0, 1.0]:
-		_box("BoulevardCurbContinuous", Vector3(49.0, 0.105, side * 4.78), Vector3(126.0, 0.13, 0.22), curb, false)
-		_box("BoulevardPromenade", Vector3(49.0, 0.075, side * 6.65), Vector3(126.0, 0.12, 3.45), sidewalk, false)
-		_box("BoulevardOuterWalk", Vector3(49.0, 0.052, side * 9.0), Vector3(126.0, 0.06, 1.05), paving.lightened(0.06), false)
-	for street_x in [16.0, 48.0, 80.0, 104.0]:
-		_box("CityCrossStreet", Vector3(street_x, 0.065, 0.0), Vector3(7.4, 0.09, 74.0), asphalt, false)
+		_box("BoulevardCurbContinuous", Vector3(49.0, 0.18, side * 4.78), Vector3(126.0, 0.12, 0.20), curb, false)
+		_box("BoulevardPromenade", Vector3(49.0, 0.13, side * 7.0), Vector3(126.0, 0.12, 3.8), sidewalk, false)
+	for street_x in [16.0, 80.0, 104.0]:
+		_box("CityCrossStreet", Vector3(street_x, 0.11, 0.0), Vector3(7.4, 0.12, 74.0), asphalt, false)
 		for side in [-1.0, 1.0]:
-			_box("CrossStreetCurbContinuous", Vector3(street_x + side * 3.88, 0.105, 0.0), Vector3(0.20, 0.13, 74.0), curb, false)
-			_box("CrossStreetPromenade", Vector3(street_x + side * 5.55, 0.075, 0.0), Vector3(2.95, 0.12, 74.0), sidewalk, false)
+			_box("CrossStreetCurbContinuous", Vector3(street_x + side * 3.88, 0.18, 0.0), Vector3(0.20, 0.12, 74.0), curb, false)
+			_box("CrossStreetPromenade", Vector3(street_x + side * 5.55, 0.13, 0.0), Vector3(2.95, 0.12, 74.0), sidewalk, false)
 	for street_z in [-22.0, 22.0]:
-		_box("NeighborhoodStreet", Vector3(49.0, 0.06, street_z), Vector3(126.0, 0.085, 6.2), asphalt, false)
+		_box("NeighborhoodStreet", Vector3(49.0, 0.11, street_z), Vector3(126.0, 0.12, 6.2), asphalt, false)
 		for side in [-1.0, 1.0]:
-			_box("NeighborhoodCurbContinuous", Vector3(49.0, 0.105, street_z + side * 3.22), Vector3(126.0, 0.13, 0.18), curb, false)
-			_box("NeighborhoodPromenade", Vector3(49.0, 0.075, street_z + side * 4.85), Vector3(126.0, 0.12, 2.9), sidewalk, false)
+			_box("NeighborhoodCurbContinuous", Vector3(49.0, 0.18, street_z + side * 3.22), Vector3(126.0, 0.12, 0.18), curb, false)
+			_box("NeighborhoodPromenade", Vector3(49.0, 0.13, street_z + side * 4.85), Vector3(126.0, 0.12, 2.9), sidewalk, false)
 
-	# Longitudinal-only road paint. Every marking is decorative and non-colliding.
+	# Decorative center dashes only; no grass strips, park islands or crosswalk
+	# geometry that can obscure or interfere with the continuous streets.
 	for dash_x in range(-12, 113, 7):
-		var center_x := float(dash_x) + 1.5
-		var junction_clear := false
-		for junction_x in [16.0, 48.0, 80.0, 104.0]:
-			if absf(center_x - junction_x) < 5.2:
-				junction_clear = true
-				break
-		if not junction_clear:
-			_box("BoulevardCenterDash", Vector3(center_x, 0.118, 0.0), Vector3(3.6, 0.018, 0.12), yellow, false)
-	for street_x in [16.0, 48.0, 80.0, 104.0]:
+		var cx := float(dash_x) + 1.5
+		if absf(cx - 16.0) > 5.2 and absf(cx - 80.0) > 5.2 and absf(cx - 104.0) > 5.2:
+			_box("BoulevardCenterDash", Vector3(cx, 0.185, 0.0), Vector3(3.6, 0.018, 0.12), yellow, false)
+	for street_x in [16.0, 80.0, 104.0]:
 		for dash_z in range(-34, 35, 7):
 			if absf(float(dash_z)) > 5.0:
-				_box("CrossStreetCenterDash", Vector3(street_x, 0.118, float(dash_z) + 1.5), Vector3(0.12, 0.018, 3.6), white, false)
+				_box("CrossStreetCenterDash", Vector3(street_x, 0.185, float(dash_z) + 1.5), Vector3(0.12, 0.018, 3.6), white, false)
 	for street_z in [-22.0, 22.0]:
 		for dash_x in range(-12, 113, 7):
-			var center_x := float(dash_x) + 1.5
-			var junction_clear := false
-			for junction_x in [16.0, 48.0, 80.0, 104.0]:
-				if absf(center_x - junction_x) < 5.2:
-					junction_clear = true
-					break
-			if not junction_clear:
-				_box("NeighborhoodCenterDash", Vector3(center_x, 0.115, street_z), Vector3(3.5, 0.016, 0.10), white, false)
+			var cx := float(dash_x) + 1.5
+			if absf(cx - 16.0) > 5.2 and absf(cx - 80.0) > 5.2 and absf(cx - 104.0) > 5.2:
+				_box("NeighborhoodCenterDash", Vector3(cx, 0.185, street_z), Vector3(3.5, 0.016, 0.10), white, false)
 
-	# A complete set of aligned civic, residential and retail blocks.
+	# Buildings are kept behind sidewalk edges with clear pedestrian frontage.
 	_build_city_block_building(Vector3(3.0, 0.0, -31.0), "APARTMENTS", Color(0.57, 0.55, 0.48), 3, 10.0)
 	_build_city_block_building(Vector3(34.0, 0.0, -31.0), "CITY HALL", Color(0.59, 0.61, 0.56), 3, 12.0)
 	_build_city_block_building(Vector3(66.0, 0.0, -31.0), "LIBRARY", Color(0.56, 0.48, 0.39), 2, 10.0)
@@ -684,34 +673,20 @@ func _build_city_rework_layout() -> void:
 	_build_city_block_building(Vector3(29.0, 0.0, 12.0), "HOMES", Color(0.58, 0.54, 0.48), 2, 12.0)
 	_build_city_block_building(Vector3(96.0, 0.0, 12.0), "SHOPS", Color(0.57, 0.59, 0.54), 2, 12.0)
 
-	# One central civic square anchors the neighborhood instead of scattered props.
-	_box("CityCivicSquare", Vector3(68.0, 0.085, 12.0), Vector3(11.5, 0.13, 6.0), Color(0.47, 0.48, 0.42), false)
-	_box("CityParkLawn", Vector3(68.0, 0.16, 12.0), Vector3(8.6, 0.035, 4.6), Color(0.22, 0.38, 0.25), false)
-	_box("ParkPathLong", Vector3(68.0, 0.19, 12.0), Vector3(8.5, 0.045, 0.85), sidewalk, false)
-	_box("ParkPathCross", Vector3(68.0, 0.195, 12.0), Vector3(0.85, 0.045, 4.6), sidewalk, false)
-	_cylinder("CityParkFountainBasin", Vector3(68.0, 0.38, 12.0), 1.25, 0.40, Color(0.40, 0.45, 0.44), false)
-	_cylinder("CityParkFountainWater", Vector3(68.0, 0.60, 12.0), 1.02, 0.045, Color(0.16, 0.43, 0.53), false)
-	_cylinder("CityParkFountainCore", Vector3(68.0, 0.82, 12.0), 0.18, 0.42, Color(0.68, 0.69, 0.62), false)
-	for bench_pos in [Vector3(64.5, 0.0, 12.0), Vector3(71.5, 0.0, 12.0)]:
-		_make_bench(bench_pos)
-	for tree_pos in [Vector3(63.0, 0.0, 9.8), Vector3(73.0, 0.0, 9.8), Vector3(63.0, 0.0, 14.2), Vector3(73.0, 0.0, 14.2)]:
-		_build_neighborhood_tree(tree_pos)
-
-	# Preserve player spawn and recycling drop-off gameplay positions.
-	_box("PlayerWelcomePlaza", Vector3(0.0, 0.06, 7.0), Vector3(12.0, 0.12, 12.0), sidewalk, false)
-	_box("PlayerWelcomeInset", Vector3(0.13, 0.135, 7.0), Vector3(10.8, 0.035, 10.8), paving.lightened(0.12), false)
-	_box("SpawnPad", Vector3(0.0, 0.18, 7.0), Vector3(4.5, 0.045, 3.5), Color(0.75, 0.64, 0.41), false)
+	# Welcome/drop-off areas are neutral paving, never green lawn.
+	_box("PlayerWelcomePlaza", Vector3(0.0, 0.08, 7.0), Vector3(12.0, 0.12, 12.0), sidewalk, false)
+	_box("PlayerWelcomeInset", Vector3(0.13, 0.15, 7.0), Vector3(10.8, 0.035, 10.8), sidewalk.lightened(0.12), false)
+	_box("SpawnPad", Vector3(0.0, 0.20, 7.0), Vector3(4.5, 0.045, 3.5), Color(0.75, 0.64, 0.41), false)
 	_label_3d("ZEKA CITY", Vector3(0.0, 3.2, 34.0), 0.65)
-	_box("UnloadPad", Vector3(1.35, 0.15, -6.5), Vector3(3.5, 0.045, 3.2), yellow, false)
+	_box("UnloadPad", Vector3(1.35, 0.17, -6.5), Vector3(3.5, 0.045, 3.2), yellow, false)
 	_label_3d("WASTE DROP-OFF", Vector3(1.35, 0.48, -7.45), 0.24)
 
-	# Repeated street furniture follows a consistent rhythm along promenades.
 	for furniture_x in [-8.0, 4.0, 28.0, 40.0, 60.0, 72.0, 92.0, 112.0]:
-		for side_z in [-6.65, 6.65]:
+		for side_z in [-7.0, 7.0]:
 			_make_lamp(Vector3(furniture_x, 0.0, side_z))
-	for bench_pos in [Vector3(10.0, 0.0, -6.7), Vector3(34.0, 0.0, 6.7), Vector3(58.0, 0.0, -6.7), Vector3(74.0, 0.0, 6.7), Vector3(98.0, 0.0, -6.7)]:
+	for bench_pos in [Vector3(10.0, 0.0, -7.0), Vector3(34.0, 0.0, 7.0), Vector3(58.0, 0.0, -7.0), Vector3(74.0, 0.0, 7.0), Vector3(98.0, 0.0, -7.0)]:
 		_make_bench(bench_pos)
-	for signal_x in [16.0, 48.0, 80.0, 104.0]:
+	for signal_x in [16.0, 80.0, 104.0]:
 		for signal_z in [-22.0, 22.0]:
 			for corner_side in [-1.0, 1.0]:
 				_build_red_traffic_signal(Vector3(signal_x + corner_side * 4.5, 0.0, signal_z - signf(signal_z) * 4.1))
@@ -724,12 +699,12 @@ func _build_city_rework_layout() -> void:
 	for tree_pos in [Vector3(21.0, 0.0, -13.0), Vector3(39.0, 0.0, -13.0), Vector3(52.0, 0.0, 13.0), Vector3(82.0, 0.0, -13.0), Vector3(108.0, 0.0, 13.0)]:
 		_build_neighborhood_tree(tree_pos)
 
-	# Open, direct road connection into the industrial campus.
-	_box("FactoryAccessRoad", Vector3(119.25, 0.065, 0.0), Vector3(22.5, 0.09, 9.2), asphalt, false)
-	_box("FactoryAccessCenterLine", Vector3(119.25, 0.118, 0.0), Vector3(21.8, 0.016, 0.12), white, false)
+	_box("FactoryAccessRoad", Vector3(119.25, 0.11, 0.0), Vector3(22.5, 0.12, 9.2), asphalt, false)
+	_box("FactoryAccessCenterLine", Vector3(119.25, 0.185, 0.0), Vector3(21.8, 0.016, 0.12), white, false)
 	for marker_x in range(118, 207, 8):
 		_box("FinalZoneBoundaryMarker", Vector3(float(marker_x), 0.05, -34.0), Vector3(0.7, 0.1, 0.7), Color(0.82, 0.58, 0.16), false)
 		_box("FinalZoneBoundaryMarker", Vector3(float(marker_x), 0.05, 34.0), Vector3(0.7, 0.1, 0.7), Color(0.82, 0.58, 0.16), false)
+
 
 
 func _build_city_block_building(center: Vector3, sign_text: String, facade: Color, floors: int, width: float) -> void:
