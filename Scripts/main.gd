@@ -775,30 +775,6 @@ func _build_red_traffic_signal(base: Vector3) -> void:
 	_cylinder("TrafficSignalAmberLight", base + Vector3(0, 2.87, 0.16), 0.065, 0.045, Color(0.32, 0.20, 0.035), false)
 	_cylinder("TrafficSignalGreenLight", base + Vector3(0, 2.62, 0.16), 0.065, 0.045, Color(0.035, 0.22, 0.09), false)
 
-func _build_city_block_building(center: Vector3, sign_text: String, facade: Color, floors: int, width: float) -> void:
-	# Modular low-poly architecture with a real base, layered facade, roofline,
-	# recessed windows, balconies and a visible entrance.
-	var depth := 9.0
-	var height := float(floors) * 2.7
-	var front_z := center.z + (5.0 if center.z < 0.0 else -5.0)
-	_box("CityBuildingFoundation", center + Vector3(0, 0.18, 0), Vector3(width + 0.8, 0.36, depth + 0.8), Color(0.36, 0.37, 0.34), true)
-	_box("CityBuildingFacade", center + Vector3(0, height * 0.5 + 0.25, 0), Vector3(width, height, depth), facade, true)
-	_box("CityBuildingRoofCap", center + Vector3(0, height + 0.40, 0), Vector3(width + 0.55, 0.32, depth + 0.55), Color(0.20, 0.25, 0.27), false)
-	_box("CityBuildingCornice", center + Vector3(0, height - 0.10, front_z - center.z), Vector3(width + 0.18, 0.22, 0.22), facade.darkened(0.22), false)
-	for floor_i in range(floors):
-		var window_y := 1.55 + float(floor_i) * 2.7
-		for window_x in [-width * 0.30, 0.0, width * 0.30]:
-			_box("CityWindowFrame", center + Vector3(window_x, window_y, front_z - center.z), Vector3(1.25, 1.35, 0.16), Color(0.12, 0.18, 0.20), false)
-			_box("CityWindowGlass", center + Vector3(window_x, window_y, front_z - center.z + (0.10 if center.z < 0.0 else -0.10)), Vector3(1.03, 1.12, 0.045), Color(0.32, 0.56, 0.66), false)
-			_box("CityWindowSill", center + Vector3(window_x, window_y - 0.73, front_z - center.z), Vector3(1.4, 0.10, 0.24), Color(0.76, 0.76, 0.68), false)
-	_box("CityEntranceFrame", center + Vector3(0, 1.25, front_z - center.z), Vector3(1.55, 2.45, 0.22), Color(0.12, 0.16, 0.18), false)
-	_box("CityEntranceGlass", center + Vector3(0, 1.25, front_z - center.z + (0.13 if center.z < 0.0 else -0.13)), Vector3(1.22, 2.1, 0.05), Color(0.26, 0.48, 0.56), false)
-	_box("CityBuildingSign", center + Vector3(0, height + 1.05, front_z - center.z), Vector3(minf(width - 1.0, 7.0), 0.72, 0.22), Color(0.10, 0.20, 0.22), false)
-	_label_3d(sign_text, center + Vector3(0, height + 1.06, front_z - center.z + (0.15 if center.z < 0.0 else -0.15)), 0.22)
-	for roof_x in [-width * 0.32, width * 0.32]:
-		_box("CityRoofVent", center + Vector3(roof_x, height + 0.72, 0), Vector3(0.9, 0.5, 0.8), Color(0.32, 0.36, 0.36), false)
-
-
 func _build_sorting_district() -> void:
 	# All four recycling stations are grouped beside the factory on one service strip.
 	# Their robots use the same direct return route to the future factory waste tank.
