@@ -5180,17 +5180,18 @@ func _build_recycling_mega_factory() -> void:
 					for marker_z in [z - 2.02, z + 2.02]:
 						_box("MegaProcessBuildCorner", Vector3(marker_x, 0.48, marker_z), Vector3(0.34, 0.24, 0.34), safety, false)
 			_box("MegaProcessPadAccent", Vector3(x, 0.385, z - 2.10), Vector3(4.9, 0.025, 0.10), pad_edge, false)
-			# Separate, identical payment pad directly in front of each machine build footprint.
-			var payment_x := x - 4.05
-			_box("MegaFactoryPaymentPad%d" % station_index, Vector3(payment_x, 0.326, z), Vector3(2.45, 0.045, 5.8), Color(0.075, 0.105, 0.11), false)
+			# Put the separate payment pad on the machine's visible front side,
+			# aligned with the front-facing equipment plaque rather than behind the row.
+			var payment_z := z - 4.05
+			_box("MegaFactoryPaymentPad%d" % station_index, Vector3(x, 0.326, payment_z), Vector3(5.8, 0.045, 2.45), Color(0.075, 0.105, 0.11), false)
 			for payment_side in [-1.0, 1.0]:
-				_box("MegaFactoryPaymentPadEdge%d" % station_index, Vector3(payment_x + payment_side * 1.19, 0.365, z), Vector3(0.09, 0.055, 5.8), safety, false)
+				_box("MegaFactoryPaymentPadEdge%d" % station_index, Vector3(x, 0.365, payment_z + payment_side * 1.19), Vector3(5.8, 0.055, 0.09), safety, false)
 			for payment_end in [-1.0, 1.0]:
-				_box("MegaFactoryPaymentPadEnd%d" % station_index, Vector3(payment_x, 0.365, z + payment_end * 2.84), Vector3(2.35, 0.055, 0.09), safety, false)
+				_box("MegaFactoryPaymentPadEnd%d" % station_index, Vector3(x + payment_end * 2.84, 0.365, payment_z), Vector3(0.09, 0.055, 2.35), safety, false)
 			var payment_label := Label3D.new()
 			payment_label.name = "MegaFactoryPaymentLabel%d" % station_index
 			payment_label.text = "PAYMENT AREA\nWAITING"
-			payment_label.position = Vector3(payment_x, 1.35, z)
+			payment_label.position = Vector3(x, 1.35, payment_z)
 			payment_label.font_size = 22
 			payment_label.pixel_size = 0.010
 			payment_label.outline_size = 7
@@ -5949,12 +5950,12 @@ func _process_mega_factory_build(delta: float) -> void:
 	var index := mega_factory_built_count
 	var row := int(index / 3)
 	var column := index % 3
-	var target_x := 151.0 + float(column) * 13.0 - 4.05
-	var target_z := _factory_row_z(row)
+	var target_x := 151.0 + float(column) * 13.0
+	var target_z := _factory_row_z(row) - 4.05
 	var player_x := player.global_position.x
 	var player_z := player.global_position.z
 	# Payment is possible only while standing inside the separate marked payment pad.
-	if absf(player_x - target_x) > 1.225 or absf(player_z - target_z) > 2.90:
+	if absf(player_x - target_x) > 2.90 or absf(player_z - target_z) > 1.225:
 		return
 	var cost := _mega_factory_machine_cost(index)
 	var payment := minf(money, minf(delta * _spending_speed_multiplier(), cost - mega_factory_build_paid))
