@@ -5065,7 +5065,7 @@ func _factory_row_truck_revenue(row: int, stage: int) -> float:
 	return _factory_row_unit_price(row) * 3.0 * stage_multiplier
 
 func _factory_row_z(row: int) -> float:
-	return -26.0 + float(row) * 13.0
+	return -28.0 + float(row) * 14.0
 
 func _factory_row_product(row: int) -> String:
 	var products := ["PLASTIC BOTTLES & CONTAINERS", "CARDBOARD BOXES", "METAL COMPONENTS", "GLASS BOTTLES & JARS", "REFURBISHED ELECTRONICS"]
@@ -5093,7 +5093,7 @@ func _build_recycling_mega_factory() -> void:
 
 	# Large, uncluttered factory floor and simple perimeter.
 	_box("MegaFactoryFoundation", Vector3(172.75, -0.14, 0.0), Vector3(58.5, 0.28, 72.0), concrete, true)
-	_box("FactoryServiceLane", Vector3(166.0, 0.025, -31.0), Vector3(65.0, 0.05, 3.0), Color(0.29, 0.33, 0.33), true)
+	_box("FactoryServiceLane", Vector3(166.0, 0.025, -35.0), Vector3(65.0, 0.05, 3.0), Color(0.29, 0.33, 0.33), true)
 	_box("FactoryFrontApron", Vector3(137.0, -0.14, 0.0), Vector3(13.0, 0.28, 64.0), Color(0.31, 0.35, 0.34), true)
 
 	# Open-air factory: no roof, walls, or structural columns.
@@ -5200,8 +5200,9 @@ func _build_recycling_mega_factory() -> void:
 
 	# Shared truck loading yard is placed beside the right-hand ends of all five lines.
 	_box("FactoryLoadingDock", Vector3(211.0, 0.22, 0.0), Vector3(14.0, 0.28, 64.0), Color(0.25, 0.29, 0.29), false)
-	for z in [-26.0, -13.0, 0.0, 13.0, 26.0]:
-		_box("FactoryTruckLane", Vector3(211.0, 0.39, z), Vector3(12.0, 0.035, 0.14), safety, false)
+	for dock_row in range(5):
+		var dock_z := _factory_row_z(dock_row)
+		_box("FactoryTruckLane", Vector3(211.0, 0.39, dock_z), Vector3(12.0, 0.035, 0.14), safety, false)
 
 	# Central logistics warehouse: the truck apron remains completely open in front.
 	var warehouse_dark := Color(0.055, 0.085, 0.095)
@@ -5702,14 +5703,14 @@ func _build_waste_feed_conveyor_network() -> void:
 	# Reinforced intake lip makes the physical connection to the tank outlet visible.
 	_box("WasteTankConveyorIntakeFrame", Vector3(128.55, 0.68, 0.0), Vector3(1.25, 0.34, 1.95), dark_steel, false)
 	_box("WasteTankConveyorIntakeBelt", Vector3(128.55, 0.925, 0.0), Vector3(1.15, 0.08, 1.42), belt_color, false)
-	_box("WasteFeedDistributorFrame", Vector3(147.0, 0.68, 0.0), Vector3(1.65, 0.30, 55.5), dark_steel, false)
-	_box("WasteFeedDistributorBelt", Vector3(147.0, 0.925, 0.0), Vector3(1.25, 0.08, 55.0), belt_color, false)
+	_box("WasteFeedDistributorFrame", Vector3(147.0, 0.68, 0.0), Vector3(1.65, 0.30, 61.5), dark_steel, false)
+	_box("WasteFeedDistributorBelt", Vector3(147.0, 0.925, 0.0), Vector3(1.25, 0.08, 61.0), belt_color, false)
 	# Split the distributor guard rails around every branch junction so the belts read as one connected path.
 	var distributor_gaps: Array[float] = []
 	for row in range(5):
 		distributor_gaps.append(_factory_row_z(row))
 	var gap_half_width := 1.65
-	var rail_cursor := -27.5
+	var rail_cursor := -30.5
 	for gap_center in distributor_gaps:
 		var gap_start: float = gap_center - gap_half_width
 		var segment_length: float = gap_start - rail_cursor
@@ -5717,7 +5718,7 @@ func _build_waste_feed_conveyor_network() -> void:
 			for side_x in [146.12, 147.88]:
 				_box("WasteFeedDistributorRail", Vector3(side_x, 1.08, rail_cursor + segment_length * 0.5), Vector3(0.08, 0.28, segment_length), steel, false)
 		rail_cursor = gap_center + gap_half_width
-	var final_length := 27.5 - rail_cursor
+	var final_length := 30.5 - rail_cursor
 	if final_length > 0.25:
 		for side_x in [146.12, 147.88]:
 			_box("WasteFeedDistributorRail", Vector3(side_x, 1.08, rail_cursor + final_length * 0.5), Vector3(0.08, 0.28, final_length), steel, false)
@@ -5751,17 +5752,17 @@ func _build_waste_feed_conveyor_network() -> void:
 					bend_rail.rotation_degrees.y = bend_rotation
 
 	# Powered roller beds make the trunk, distributor and all five branches read as one machine.
-	for roller_i in range(37):
-		var distributor_z := -27.0 + float(roller_i) * 1.5
+	for roller_i in range(41):
+		var distributor_z := -30.0 + float(roller_i) * 1.5
 		var distributor_roller := _cylinder("WasteFeedDistributorRoller", Vector3(147.0, 0.875, distributor_z), 0.065, 1.10, Color(0.38, 0.44, 0.45), false)
 		distributor_roller.rotation_degrees.z = 90.0
 		conveyor_rollers.append(distributor_roller)
 	# Moving cross-cleats follow the distributor's vertical run.
-	for cleat_i in range(18):
-		var distributor_cleat := _box("WasteFeedDistributorCleat", Vector3(147.0, 0.985, -25.0 + float(cleat_i) * 2.8), Vector3(1.02, 0.035, 0.13), Color(0.12, 0.16, 0.17), false)
+	for cleat_i in range(22):
+		var distributor_cleat := _box("WasteFeedDistributorCleat", Vector3(147.0, 0.985, -29.4 + float(cleat_i) * 2.8), Vector3(1.02, 0.035, 0.13), Color(0.12, 0.16, 0.17), false)
 		distributor_cleat.set_meta("factory_belt_axis", "z")
-		distributor_cleat.set_meta("factory_belt_start", -25.0)
-		distributor_cleat.set_meta("factory_belt_length", 50.0)
+		distributor_cleat.set_meta("factory_belt_start", -29.4)
+		distributor_cleat.set_meta("factory_belt_length", 58.8)
 		distributor_cleat.set_meta("factory_belt_phase", float(cleat_i) * 2.8)
 		factory_conveyor_slats.append(distributor_cleat)
 	for row in range(5):
