@@ -5813,11 +5813,11 @@ func _build_waste_feed_conveyor_network() -> void:
 	
 	# Use the existing distributor spine; avoid a duplicate parallel conveyor.
 	
-	# Keep quarter-turn elbows only at the two outer ends of the distributor.
-	# The three middle row connections stay straight; they do not need extra bends.
+	# The top connection (line 1) is a straight continuation into its first
+	# machine; only the far bottom line keeps its quarter-turn elbow.
 	for row in range(5):
 		var feed_z := _factory_row_z(row)
-		if row == 0 or row == 4:
+		if row == 4:
 			var bend_radius := 1.15
 			var bend_start_x := 147.0
 			var bend_start_z := feed_z - bend_radius
@@ -5868,10 +5868,12 @@ func _build_waste_feed_conveyor_network() -> void:
 			branch_cleat.set_meta("factory_belt_phase", float(cleat_i) * 1.9)
 			factory_conveyor_slats.append(branch_cleat)
 		# All five branch belts remain straight after leaving the distributor.
-		_box("FactoryFirstMachineFeedBranchFrame%d" % row, Vector3(149.35, 0.68, feed_z), Vector3(3.45, 0.30, 1.45), dark_steel, false)
-		_box("FactoryFirstMachineFeedBranchBelt%d" % row, Vector3(149.35, 0.925, feed_z), Vector3(3.50, 0.08, 1.22), belt_color, false)
+		var branch_center_x := 149.75 if row == 0 else 149.35
+		var branch_length := 4.25 if row == 0 else 3.45
+		_box("FactoryFirstMachineFeedBranchFrame%d" % row, Vector3(branch_center_x, 0.68, feed_z), Vector3(branch_length, 0.30, 1.45), dark_steel, false)
+		_box("FactoryFirstMachineFeedBranchBelt%d" % row, Vector3(branch_center_x, 0.925, feed_z), Vector3(branch_length + 0.05, 0.08, 1.22), belt_color, false)
 		for side_z in [feed_z - 0.72, feed_z + 0.72]:
-			_box("FactoryFirstMachineFeedBranchRail%d" % row, Vector3(149.55, 1.075, side_z), Vector3(2.75, 0.24, 0.085), steel, false)
+			_box("FactoryFirstMachineFeedBranchRail%d" % row, Vector3(branch_center_x, 1.075, side_z), Vector3(branch_length - 0.70, 0.24, 0.085), steel, false)
 	
 
 
