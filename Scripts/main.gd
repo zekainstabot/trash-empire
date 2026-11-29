@@ -1072,7 +1072,7 @@ func _make_sorting_robot(category_index: int, robot_color: Color) -> Node3D:
 
 func _factory_waste_drop_point() -> Vector3:
 	# Shared center of the marked unloading bay in front of the main waste tank.
-	return Vector3(124.8, 0.0, 8.5)
+	return Vector3(124.8, 0.0, 4.0)
 
 
 func _is_inside_waste_drop_zone(position: Vector3) -> bool:
@@ -1082,14 +1082,14 @@ func _is_inside_waste_drop_zone(position: Vector3) -> bool:
 
 func _build_waste_drop_zone() -> void:
 	# One clearly marked service bay shared by the player and every waste carrier.
-	_box("WasteDropZonePad", Vector3(124.8, 0.105, 8.5), Vector3(8.4, 0.08, 6.4), Color(0.10, 0.17, 0.17), false)
+	_box("WasteDropZonePad", Vector3(124.8, 0.105, 4.0), Vector3(8.4, 0.08, 6.4), Color(0.10, 0.17, 0.17), false)
 	for side in [-1.0, 1.0]:
-		_box("WasteDropZoneLongMark", Vector3(124.8, 0.17, 8.5 + side * 3.12), Vector3(8.25, 0.07, 0.12), Color(0.98, 0.68, 0.16), false)
-		_box("WasteDropZoneShortMark", Vector3(124.8 + side * 4.08, 0.17, 8.5), Vector3(0.12, 0.07, 6.15), Color(0.98, 0.68, 0.16), false)
+		_box("WasteDropZoneLongMark", Vector3(124.8, 0.17, 4.0 + side * 3.12), Vector3(8.25, 0.07, 0.12), Color(0.98, 0.68, 0.16), false)
+		_box("WasteDropZoneShortMark", Vector3(124.8 + side * 4.08, 0.17, 4.0), Vector3(0.12, 0.07, 6.15), Color(0.98, 0.68, 0.16), false)
 	var zone_label := Label3D.new()
 	zone_label.name = "WasteDropZoneLabel"
 	zone_label.text = "WASTE DROP-OFF\nSTAND HERE TO UNLOAD"
-	zone_label.position = Vector3(124.8, 1.65, 8.5)
+	zone_label.position = Vector3(124.8, 1.65, 4.0)
 	zone_label.font_size = 24
 	zone_label.pixel_size = 0.010
 	zone_label.outline_size = 7
