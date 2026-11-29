@@ -769,6 +769,15 @@ func _build_city_rework_layout() -> void:
 				var signal_base := Vector3(signal_x + corner_x * 4.4, 0.0, signal_z - signf(signal_z) * 3.8)
 				_build_red_traffic_signal(signal_base)
 
+
+	# Pave the exposed grass beneath every traffic-light pole with the same
+	# sidewalk material, then continue the tile seams so these pads blend in.
+	for signal_x in [16.0, 48.0, 80.0, 104.0]:
+		for signal_z in [-22.0, 22.0]:
+			for corner_x in [-1.0, 1.0]:
+				var paving_center := Vector3(signal_x + corner_x * 4.4, 0.075, signal_z - signf(signal_z) * 3.8)
+				_sidewalk_detailed_segment_x("TrafficSignalSidewalk", paving_center.x - 0.85, paving_center.x + 0.85, 0.075, 0.15, paving_center.z, 1.7, sidewalk)
+	
 	# Public waste bins are placed beside sidewalks, never in the traffic lanes.
 	for bin_pos in [Vector3(-11.0, 0.0, -7.0), Vector3(12.0, 0.0, 9.0), Vector3(29.0, 0.0, -12.0), Vector3(61.0, 0.0, -8.0), Vector3(91.0, 0.0, 9.0), Vector3(108.0, 0.0, -10.0)]:
 		_make_street_bin(bin_pos, Color(0.18, 0.34, 0.31))
