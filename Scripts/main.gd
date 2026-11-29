@@ -4064,10 +4064,14 @@ func _process_helper_drones(delta: float) -> void:
 			if is_instance_valid(scan_light):
 				scan_light.scale.y = 0.7 + 0.3 * (0.5 + 0.5 * sin(visual_phase + float(scan_index) * PI))
 		if drone.get_meta("returning", false):
+			# All drones use the shared unloading pad in front of the factory tank.
+			# Keep every landing point strictly inside the marked 8.4 x 6.4 m zone.
 			var dock_slot := helper_drones.find(drone)
-			var return_pos := _factory_waste_drop_point() + Vector3(0.0, 1.8, (float(maxi(dock_slot, 0)) - 1.0) * 1.25)
+			var return_pos := _factory_waste_drop_point() + Vector3(0.0, 1.8, (float(maxi(dock_slot, 0)) - 1.0) * 0.85)
 			_face_travel_direction(drone, return_pos, delta, 5.0)
-			_ground_robot_forward_step(drone, return_pos, drone_speed * delta, delta, 5.0)
+			# Drones fly over ground obstacles; ground-robot avoidance could steer
+			# them away from the unloading pad and leave their cargo undelivered.
+			drone.global_position = drone.global_position.move_toward(return_pos, drone_speed * delta)
 			if _is_inside_waste_drop_zone(drone.global_position):
 				drone.set_meta("deposited", true)
 				_drone_deposit_cycle(drone)
@@ -4465,6 +4469,8 @@ func _drone_deposit_cycle(drone: Node3D) -> void:
 	drone.set_meta("deposit_timer", 0.0)
 	var bulky := int(drone.get_meta("cargo_bulky", 0)) > 0
 	if not waste_tank_built or waste_tank_inventory >= _waste_tank_capacity():
+		# Preserve the cargo and keep the drone parked in the unloading zone.
+		drone.set_meta("deposit_timer", 0.0)
 		_set_message("Drone is waiting at the factory tank for storage to become available.")
 		return
 	var cargo_items: Array = drone.get_meta("cargo_items", [])
