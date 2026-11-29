@@ -735,7 +735,7 @@ func _build_city_rework_layout() -> void:
 func _build_city_block_building(center: Vector3, sign_text: String, facade: Color, floors: int, width: float) -> void:
 	# Unified mixed-use architecture with solid structure, shopfront glazing,
 	# aligned upper windows, restrained trim and a clean roof silhouette.
-	var depth := 6.0 if absf(center.z) < 20.0 else 9.0
+	var depth := 6.0 # Consistent shallow footprints keep building fronts clear of continuous sidewalks.
 	var height := float(floors) * 2.85
 	var front_offset := depth * 0.5 + 0.08 if center.z < 0.0 else -(depth * 0.5 + 0.08)
 	var dark_frame := Color(0.105, 0.145, 0.16)
