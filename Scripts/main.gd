@@ -132,6 +132,7 @@ func _waste_tank_capacity() -> int:
 var mega_factory_build_paid := 0.0
 var mega_factory_build_timer := 0.0
 var mega_factory_machine_labels: Array[Label3D] = []
+var mega_factory_payment_labels: Array[Label3D] = []
 var factory_machine_status_label: Label3D
 var factory_shipping_timer := 0.0
 var factory_shipping_cooldown := 0.0
@@ -5102,6 +5103,7 @@ func _build_recycling_mega_factory() -> void:
 		_build_waste_feed_conveyor_network()
 
 	mega_factory_machine_labels.clear()
+	mega_factory_payment_labels.clear()
 	for row in range(5):
 		var z := _factory_row_z(row)
 		var row_number := row + 1
@@ -5141,6 +5143,25 @@ func _build_recycling_mega_factory() -> void:
 					for marker_z in [z - 2.02, z + 2.02]:
 						_box("MegaProcessBuildCorner", Vector3(marker_x, 0.48, marker_z), Vector3(0.34, 0.24, 0.34), safety, false)
 			_box("MegaProcessPadAccent", Vector3(x, 0.385, z - 2.10), Vector3(4.9, 0.025, 0.10), pad_edge, false)
+			# Separate, identical payment pad directly in front of each machine build footprint.
+			var payment_z := z - 4.05
+			_box("MegaFactoryPaymentPad%d" % station_index, Vector3(x, 0.326, payment_z), Vector3(5.8, 0.045, 2.45), Color(0.075, 0.105, 0.11), false)
+			for payment_side in [-1.0, 1.0]:
+				_box("MegaFactoryPaymentPadEdge%d" % station_index, Vector3(x, 0.365, payment_z + payment_side * 1.19), Vector3(5.8, 0.055, 0.09), safety, false)
+			for payment_end in [-1.0, 1.0]:
+				_box("MegaFactoryPaymentPadEnd%d" % station_index, Vector3(x + payment_end * 2.84, 0.365, payment_z), Vector3(0.09, 0.055, 2.35), safety, false)
+			var payment_label := Label3D.new()
+			payment_label.name = "MegaFactoryPaymentLabel%d" % station_index
+			payment_label.text = "PAYMENT AREA\\nWAITING"
+			payment_label.position = Vector3(x, 1.35, payment_z)
+			payment_label.font_size = 22
+			payment_label.pixel_size = 0.010
+			payment_label.outline_size = 7
+			payment_label.outline_modulate = Color(0.005, 0.012, 0.015, 1.0)
+			payment_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			payment_label.modulate = Color(1.0, 0.82, 0.32)
+			add_child(payment_label)
+			mega_factory_payment_labels.append(payment_label)
 			# Premium equipment ID plaque: dark enamel panel, precision accent rail,
 			# and compact high-contrast typography mounted on the machine front.
 			_box("MegaFactoryMachinePlaque%d" % station_index, Vector3(x, 3.48, z - 1.91), Vector3(3.55, 0.72, 0.16), Color(0.025, 0.055, 0.062), false)
@@ -5875,15 +5896,35 @@ func _build_mega_factory_machine_connections(index: int) -> void:
 	# Legacy hook: the continuous row conveyor is built once for each production row.
 	return
 
+func _update_mega_factory_payment_labels() -> void:
+	for station_index in range(mega_factory_payment_labels.size()):
+		var payment_label := mega_factory_payment_labels[station_index]
+		if not is_instance_valid(payment_label):
+			continue
+		if station_index < mega_factory_built_count:
+			payment_label.text = "PAYMENT AREA\\nINSTALLED"
+			payment_label.modulate = Color(0.45, 0.82, 0.68)
+		elif station_index == mega_factory_built_count:
+			var remaining := maxf(0.0, _mega_factory_machine_cost(station_index) - mega_factory_build_paid)
+			payment_label.text = "PAY HERE\\n%.0f ZC LEFT" % remaining
+			payment_label.modulate = Color(1.0, 0.82, 0.32)
+		else:
+			payment_label.text = "PAYMENT AREA\\nLOCKED"
+			payment_label.modulate = Color(0.58, 0.64, 0.64)
+
 func _process_mega_factory_build(delta: float) -> void:
+	_update_mega_factory_payment_labels()
 	if payment_active or mega_factory_built_count >= 15 or not is_instance_valid(player):
 		return
 	var index := mega_factory_built_count
 	var row := int(index / 3)
 	var column := index % 3
-	var target := Vector3(151.0 + float(column) * 13.0, 0.0, _factory_row_z(row))
-	var player_flat := Vector2(player.global_position.x, player.global_position.z)
-	if player_flat.distance_to(Vector2(target.x, target.z)) > 2.8:
+	var target_x := 151.0 + float(column) * 13.0
+	var target_z := _factory_row_z(row) - 4.05
+	var player_x := player.global_position.x
+	var player_z := player.global_position.z
+	# Payment is possible only while standing inside the separate marked payment pad.
+	if absf(player_x - target_x) > 2.90 or absf(player_z - target_z) > 1.225:
 		return
 	var cost := _mega_factory_machine_cost(index)
 	var payment := minf(money, minf(delta * _spending_speed_multiplier(), cost - mega_factory_build_paid))
