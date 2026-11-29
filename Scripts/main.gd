@@ -1235,7 +1235,9 @@ func _process_sorting_robots(delta: float) -> void:
 		if mode == "return":
 			var drop_point := _factory_waste_drop_point()
 			drop_point.y = robot.global_position.y
-			_move_autonomous_ground_robot(robot, drop_point, _sorting_robot_speed() * delta)
+			# Sorting loaders face local -Z (bucket/front grille). Steer the chassis
+			# toward the destination, then move only along that forward axis.
+			_ground_robot_forward_step(robot, drop_point, _sorting_robot_speed() * delta, delta, 7.0)
 			if robot.global_position.distance_to(drop_point) < 0.8:
 				var cargo := _get_meta_node(robot, "cargo")
 				if is_instance_valid(cargo):
@@ -1283,11 +1285,11 @@ func _process_sorting_robots(delta: float) -> void:
 		if not is_instance_valid(target):
 			var idle_point: Vector3 = sorting_pad_positions[i] + Vector3(0, 0, 1.7)
 			idle_point.y = robot.global_position.y
-			_move_autonomous_ground_robot(robot, idle_point, _sorting_robot_speed() * 0.43 * delta)
+			_ground_robot_forward_step(robot, idle_point, _sorting_robot_speed() * 0.43 * delta, delta, 7.0)
 			continue
 		var destination := target.global_position + Vector3(0, 0.55, 0)
 		destination.y = robot.global_position.y
-		_move_autonomous_ground_robot(robot, destination, _sorting_robot_speed() * delta)
+		_ground_robot_forward_step(robot, destination, _sorting_robot_speed() * delta, delta, 8.0)
 		if robot.global_position.distance_to(destination) <= 0.65:
 			_register_final_cleanup_pickup(target)
 			var keep_transform := target.global_transform
@@ -4154,12 +4156,9 @@ func _move_autonomous_ground_robot(actor: Node3D, destination: Vector3, max_dist
 	var motion := offset.normalized() * minf(max_distance, distance)
 	if actor is CharacterBody3D:
 		var body := actor as CharacterBody3D
-		var collision := body.move_and_collide(motion)
-		if collision != null:
-			# Slide along an obstacle instead of driving into it or freezing at the first contact.
-			var slide_motion := motion.slide(collision.get_normal())
-			if slide_motion.length_squared() > 0.0001:
-				body.move_and_collide(slide_motion)
+		# Never project movement onto a collision surface: that creates visible
+		# sideways strafing. Stop at the obstacle and let steering choose a new route.
+		body.move_and_collide(motion)
 	else:
 		actor.global_position += motion
 
