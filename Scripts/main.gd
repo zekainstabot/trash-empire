@@ -4136,9 +4136,22 @@ func _move_autonomous_ground_robot(actor: Node3D, destination: Vector3, max_dist
 	var motion := offset.normalized() * minf(max_distance, distance)
 	if actor is CharacterBody3D:
 		var body := actor as CharacterBody3D
-		# Never project movement onto a collision surface: that creates visible
-		# sideways strafing. Stop at the obstacle and let steering choose a new route.
-		body.move_and_collide(motion)
+		# Stop cleanly at obstacles. A short recovery sequence reverses the robot
+		# and then gives it a temporary waypoint around the blocked side.
+		var collision := body.move_and_collide(motion)
+		if collision != null and float(actor.get_meta("recovery_cooldown", 0.0)) <= 0.0:
+			var escape_normal := collision.get_normal()
+			escape_normal.y = 0.0
+			if escape_normal.length_squared() <= 0.0001:
+				escape_normal = -motion.normalized()
+			escape_normal = escape_normal.normalized()
+			var side := Vector3(-escape_normal.z, 0.0, escape_normal.x)
+			var escape_point := actor.global_position + escape_normal * 2.0 + side * 0.9
+			escape_point.y = actor.global_position.y
+			actor.set_meta("recovery_reverse_timer", 0.48)
+			actor.set_meta("recovery_steer_timer", 1.6)
+			actor.set_meta("recovery_waypoint", escape_point)
+			actor.set_meta("recovery_cooldown", 2.2)
 	else:
 		actor.global_position += motion
 
@@ -4166,6 +4179,30 @@ func _face_travel_direction(actor: Node3D, destination: Vector3, delta: float, t
 func _ground_robot_forward_step(actor: Node3D, destination: Vector3, max_distance: float, delta: float, turn_speed: float = 9.0) -> void:
 	if not is_instance_valid(actor) or max_distance <= 0.0:
 		return
+	var cooldown := maxf(0.0, float(actor.get_meta("recovery_cooldown", 0.0)) - delta)
+	actor.set_meta("recovery_cooldown", cooldown)
+	var reverse_timer := float(actor.get_meta("recovery_reverse_timer", 0.0))
+	if reverse_timer > 0.0:
+		# Briefly back straight away from the obstruction before trying a new line.
+		reverse_timer = maxf(0.0, reverse_timer - delta)
+		actor.set_meta("recovery_reverse_timer", reverse_timer)
+		if actor is CharacterBody3D:
+			var backward := actor.global_transform.basis.z
+			backward.y = 0.0
+			if backward.length_squared() > 0.0001:
+				backward = backward.normalized()
+				(actor as CharacterBody3D).move_and_collide(backward * minf(max_distance, 1.35 * delta))
+		return
+	var steer_timer := float(actor.get_meta("recovery_steer_timer", 0.0))
+	if steer_timer > 0.0:
+		steer_timer = maxf(0.0, steer_timer - delta)
+		actor.set_meta("recovery_steer_timer", steer_timer)
+		var escape_point: Vector3 = actor.get_meta("recovery_waypoint", actor.global_position)
+		escape_point.y = actor.global_position.y
+		if actor.global_position.distance_to(escape_point) > 0.55:
+			destination = escape_point
+		else:
+			actor.set_meta("recovery_steer_timer", 0.0)
 	var direction := destination - actor.global_position
 	direction.y = 0.0
 	var distance := direction.length()
