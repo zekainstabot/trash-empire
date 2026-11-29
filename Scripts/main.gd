@@ -655,7 +655,16 @@ func _build_city_rework_layout() -> void:
 		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
 		# Replace the leftover green strip beside the pavement with matching paving, so no sidewalk edge appears unfinished.
 		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.45, 0.9, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
-	# All painted lane dividers and edge stripes are intentionally omitted.
+	# Realistic longitudinal centre markings: dashed yellow divider, with clear gaps at junctions.
+	for dash_x in range(-12, 113, 6):
+		var dash_center := float(dash_x) + 2.0
+		var clear_junction := false
+		for junction_x in [16.0, 48.0, 80.0, 104.0]:
+			if absf(dash_center - junction_x) < 5.0:
+				clear_junction = true
+				break
+		if not clear_junction:
+			_box("BoulevardCenterDash", Vector3(dash_center, 0.068, 0.0), Vector3(3.2, 0.022, 0.12), road_yellow, false)
 
 	# Four perpendicular streets with their own asphalt, center lines, edge lines,
 	# stop bars and zebra crossings at the boulevard junctions.
@@ -686,7 +695,10 @@ func _build_city_rework_layout() -> void:
 		# Crosswalk stripes and transverse stop bars intentionally removed.
 		# Keep intersections completely clear; only longitudinal road markings remain.
 
-		# No painted center lines or lane dashes on cross streets.
+		# Dashed longitudinal center line, interrupted at the boulevard junction.
+		for dash_z in range(-34, 35, 6):
+			if absf(float(dash_z)) >= 5.0:
+				_box("CrossStreetCenterDash", Vector3(street_x, 0.068, float(dash_z) + 1.5), Vector3(0.12, 0.022, 3.0), road_white, false)
 
 	# Narrow neighborhood streets get realistic edge paint, broken center markings,
 	# parking-bay separators and curbside pavements.
@@ -694,7 +706,16 @@ func _build_city_rework_layout() -> void:
 		_box("NeighborhoodStreet", Vector3(49.0, 0.024, street_z), Vector3(126.0, 0.048, 5.4), road_asphalt, false)
 		for side in [-1.0, 1.0]:
 			_add_sidewalk_x_segments("NeighborhoodSidewalk", -14.0, 112.0, 0.07, 0.14, street_z + side * 3.45, 1.5, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
-		# Neighborhood roads remain plain asphalt without painted stripes.
+		# Dashed centre line on the neighbourhood street; gaps around cross streets.
+		for dash_x in range(-12, 113, 6):
+			var dash_center := float(dash_x) + 2.0
+			var clear_junction := false
+			for junction_x in [16.0, 48.0, 80.0, 104.0]:
+				if absf(dash_center - junction_x) < 5.0:
+					clear_junction = true
+					break
+			if not clear_junction:
+				_box("NeighborhoodCenterDash", Vector3(dash_center, 0.065, street_z), Vector3(3.2, 0.018, 0.10), road_white, false)
 
 
 	# Residential and civic buildings are arranged as real blocks, leaving clear
