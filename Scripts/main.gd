@@ -73,7 +73,7 @@ var suction_pressure_light: OmniLight3D
 var unload_timer := 0.0
 var upgrade_panel: Panel
 var trash_nodes: Array[Node3D] = []
-var final_zone_label: Label
+var total_trash_label: Label
 var total_trash_collected := 0
 const COLLECTION_TARGET := 600000
 const MISSION_ORDER := [0, 1, 2, 4, 5, 6, 7, 3, 8, 9, 10, 12, 16, 31, 22, 23, 13, 14, 15, 19, 20, 21, 24, 25, 26, 27, 28, 29, 17, 30]
@@ -2212,7 +2212,7 @@ func _robot_leg(parent: Node3D, part_name: String, pos: Vector3) -> Node3D:
 	return pivot
 
 func _build_trash() -> void:
-	# Keep a fixed, city-wide pool. The distant landfill is intentionally empty.
+	# Keep a fixed, city-wide pool of ordinary street litter.
 	_spawn_trash(1000)
 	_update_total_trash_label()
 
@@ -2228,8 +2228,8 @@ func _build_ui() -> void:
 	layer.add_child(panel)
 	money_label = _label("CASH  0 ZC", Vector2(32, 27), 22, layer)
 	bag_label = _label("BAG  0 / 5", Vector2(32, 64), 18, layer)
-	final_zone_label = _label("TOTAL RECYCLED  0 / 600,000", Vector2(32, 94), 14, layer)
-	final_zone_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.30))
+	total_trash_label = _label("TOTAL RECYCLED  0 / 600,000", Vector2(32, 94), 14, layer)
+	total_trash_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.30))
 	_update_total_trash_label()
 
 	# Large, high-contrast mission card. Keep instructions short and readable on phones.
@@ -4879,7 +4879,7 @@ func _process_expansion_zone(_delta: float) -> void:
 func _recover_player() -> void:
 	if not is_instance_valid(player):
 		return
-	# One continuous playable map includes the city and the endgame landfill.
+	# One continuous playable city map.
 	# Keep the capsule fully inside the invisible boundary walls after recovery.
 	# The west/east walls occupy X=-13.4..-12.2 and X=206.2..207.4.
 	player.global_position = Vector3(
@@ -6136,9 +6136,9 @@ func _apply_rare_drop(item: Node3D, rng: RandomNumberGenerator) -> void:
 		item.set_meta("rare_type", "silver")
 
 func _update_total_trash_label() -> void:
-	if is_instance_valid(final_zone_label):
+	if is_instance_valid(total_trash_label):
 		var displayed_total := mini(total_trash_collected, COLLECTION_TARGET)
-		final_zone_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
+		total_trash_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
 
 
 func _format_counter(value: int) -> String:
@@ -6244,7 +6244,7 @@ func _is_clear_trash_spawn(point: Vector3) -> bool:
 	return true
 
 func _random_trash_position(rng: RandomNumberGenerator) -> Vector3:
-	# Spread the capped supply across the playable city only, never into the empty landfill.
+	# Spread the capped supply across valid city spawn areas.
 	var point := Vector3(rng.randf_range(-11.5, 107.5), 0.05, rng.randf_range(-29.0, 29.0))
 	var attempts := 0
 	while not _is_clear_trash_spawn(point) and attempts < 250:
