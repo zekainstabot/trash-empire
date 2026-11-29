@@ -654,7 +654,7 @@ func _build_city_rework_layout() -> void:
 			_box("BoulevardCurb", Vector3((curb_start + curb_end) * 0.5, 0.09, side * 4.25), Vector3(curb_end - curb_start, 0.18, 0.28), curb, false)
 		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
 		# Replace the leftover green strip beside the pavement with matching paving, so no sidewalk edge appears unfinished.
-		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.45, 0.9, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
+		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.0, 1.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
 	# Realistic longitudinal centre markings: dashed yellow divider, with clear gaps at junctions.
 	for dash_x in range(-12, 113, 6):
 		var dash_center := float(dash_x) + 2.0
@@ -677,7 +677,8 @@ func _build_city_rework_layout() -> void:
 				var curb_start: float = curb_segment[0]
 				var curb_end: float = curb_segment[1]
 				_box("CrossStreetCurb", Vector3(street_x + side * 3.55, 0.09, (curb_start + curb_end) * 0.5), Vector3(0.22, 0.18, curb_end - curb_start), curb, false)
-			_add_sidewalk_z_segments("CrossStreetWalkway", -37.0, 37.0, 0.075, 0.15, street_x + side * 5.0, 2.7, sidewalk, [Vector2(-29.0, 9.0), Vector2(-22.0, 9.0), Vector2(0.0, 16.0), Vector2(22.0, 9.0), Vector2(29.0, 9.0)], 8.0)
+			# Continuous pedestrian paving beside the cross street. Keep gaps only where the boulevard and neighborhood roads actually cross; fill the former signal-pole gaps so grass never touches asphalt.
+			_add_sidewalk_z_segments("CrossStreetWalkway", -37.0, 37.0, 0.075, 0.15, street_x + side * 5.0, 2.7, sidewalk, [Vector2(-22.0, 7.0), Vector2(0.0, 8.0), Vector2(22.0, 7.0)], 7.0)
 			# Flush ramp landing and tactile warning strip at both boulevard crossings.
 			for ramp_z in [-6.0, 6.0]:
 				_box("AccessibleCurbRamp", Vector3(street_x + side * 3.78, 0.045, ramp_z), Vector3(0.62, 0.09, 2.4), Color(0.55, 0.39, 0.26), false)
@@ -5217,6 +5218,11 @@ func _build_recycling_mega_factory() -> void:
 			_box("FactoryFreightLaneDash", Vector3(float(dash_x), 0.083, road_z), Vector3(5.0, 0.018, 0.10), Color(0.88, 0.89, 0.84), false)
 	for dash_z in range(-30, 31, 12):
 		_box("FactoryFreightConnectorDash", Vector3(119.0, 0.083, float(dash_z)), Vector3(0.10, 0.018, 5.0), Color(0.88, 0.89, 0.84), false)
+
+	# Walkable paved shoulders along both outer edges of the long freight roads.
+	# They are visual-only surfaces and stop short of the turning junctions.
+	for side in [-1.0, 1.0]:
+		_box("FactoryFreightOuterSidewalk", Vector3(188.5, 0.075, side * 43.15), Vector3(121.0, 0.15, 2.7), Color(0.43, 0.29, 0.19), false)
 
 	# Shared truck loading yard is placed beside the right-hand ends of all five lines.
 	_box("FactoryLoadingDock", Vector3(211.0, 0.22, 0.0), Vector3(14.0, 0.28, 64.0), Color(0.25, 0.29, 0.29), false)
