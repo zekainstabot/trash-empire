@@ -685,16 +685,16 @@ func _build_city_rework_layout() -> void:
 	_build_city_block_building(Vector3(96.0, 0.0, 12.0), "SHOPS", Color(0.57, 0.59, 0.54), 2, 12.0)
 
 	# One central civic square anchors the neighborhood instead of scattered props.
-	_box("CityCivicSquare", Vector3(68.0, 0.085, 14.0), Vector3(11.5, 0.13, 10.5), Color(0.47, 0.48, 0.42), false)
-	_box("CityParkLawn", Vector3(68.0, 0.16, 14.0), Vector3(8.6, 0.035, 7.8), Color(0.22, 0.38, 0.25), false)
-	_box("ParkPathLong", Vector3(68.0, 0.19, 14.0), Vector3(8.5, 0.045, 1.05), sidewalk, false)
-	_box("ParkPathCross", Vector3(68.0, 0.195, 14.0), Vector3(1.05, 0.045, 7.8), sidewalk, false)
-	_cylinder("CityParkFountainBasin", Vector3(68.0, 0.38, 14.0), 1.25, 0.40, Color(0.40, 0.45, 0.44), false)
-	_cylinder("CityParkFountainWater", Vector3(68.0, 0.60, 14.0), 1.02, 0.045, Color(0.16, 0.43, 0.53), false)
-	_cylinder("CityParkFountainCore", Vector3(68.0, 0.82, 14.0), 0.18, 0.42, Color(0.68, 0.69, 0.62), false)
-	for bench_pos in [Vector3(64.5, 0.0, 14.0), Vector3(71.5, 0.0, 14.0)]:
+	_box("CityCivicSquare", Vector3(68.0, 0.085, 12.0), Vector3(11.5, 0.13, 6.0), Color(0.47, 0.48, 0.42), false)
+	_box("CityParkLawn", Vector3(68.0, 0.16, 12.0), Vector3(8.6, 0.035, 4.6), Color(0.22, 0.38, 0.25), false)
+	_box("ParkPathLong", Vector3(68.0, 0.19, 12.0), Vector3(8.5, 0.045, 0.85), sidewalk, false)
+	_box("ParkPathCross", Vector3(68.0, 0.195, 12.0), Vector3(0.85, 0.045, 4.6), sidewalk, false)
+	_cylinder("CityParkFountainBasin", Vector3(68.0, 0.38, 12.0), 1.25, 0.40, Color(0.40, 0.45, 0.44), false)
+	_cylinder("CityParkFountainWater", Vector3(68.0, 0.60, 12.0), 1.02, 0.045, Color(0.16, 0.43, 0.53), false)
+	_cylinder("CityParkFountainCore", Vector3(68.0, 0.82, 12.0), 0.18, 0.42, Color(0.68, 0.69, 0.62), false)
+	for bench_pos in [Vector3(64.5, 0.0, 12.0), Vector3(71.5, 0.0, 12.0)]:
 		_make_bench(bench_pos)
-	for tree_pos in [Vector3(63.0, 0.0, 10.0), Vector3(73.0, 0.0, 10.0), Vector3(63.0, 0.0, 18.0), Vector3(73.0, 0.0, 18.0)]:
+	for tree_pos in [Vector3(63.0, 0.0, 9.8), Vector3(73.0, 0.0, 9.8), Vector3(63.0, 0.0, 14.2), Vector3(73.0, 0.0, 14.2)]:
 		_build_neighborhood_tree(tree_pos)
 
 	# Preserve player spawn and recycling drop-off gameplay positions.
@@ -735,9 +735,9 @@ func _build_city_rework_layout() -> void:
 func _build_city_block_building(center: Vector3, sign_text: String, facade: Color, floors: int, width: float) -> void:
 	# Unified mixed-use architecture with solid structure, shopfront glazing,
 	# aligned upper windows, restrained trim and a clean roof silhouette.
-	var depth := 9.0
+	var depth := 6.0 if absf(center.z) < 20.0 else 9.0
 	var height := float(floors) * 2.85
-	var front_offset := 4.58 if center.z < 0.0 else -4.58
+	var front_offset := depth * 0.5 + 0.08 if center.z < 0.0 else -(depth * 0.5 + 0.08)
 	var dark_frame := Color(0.105, 0.145, 0.16)
 	var glass := Color(0.23, 0.39, 0.44)
 	var trim := facade.darkened(0.24)
@@ -748,7 +748,7 @@ func _build_city_block_building(center: Vector3, sign_text: String, facade: Colo
 	_box("CityBuildingGroundBand", center + Vector3(0, 0.55, front_offset), Vector3(width + 0.08, 0.24, 0.18), trim, false)
 	_box("CityBuildingRoofCap", center + Vector3(0, height + 0.40, 0), Vector3(width + 0.48, 0.32, depth + 0.48), dark_frame, false)
 	_box("CityBuildingCornice", center + Vector3(0, height - 0.12, front_offset), Vector3(width + 0.18, 0.20, 0.18), trim, false)
-	for window_x in [-width * 0.31, 0.0, width * 0.31]:
+	for window_x in [-width * 0.30, width * 0.30]:
 		_box("CityShopWindowFrame", center + Vector3(window_x, 1.62, front_offset), Vector3(2.05, 1.72, 0.18), dark_frame, false)
 		_box("CityShopWindowGlass", center + Vector3(window_x, 1.62, front_offset + signf(front_offset) * 0.105), Vector3(1.78, 1.43, 0.045), glass, false)
 		_box("CityShopWindowSill", center + Vector3(window_x, 0.72, front_offset), Vector3(2.12, 0.12, 0.24), trim, false)
