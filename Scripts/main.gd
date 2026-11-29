@@ -5842,8 +5842,11 @@ func _build_factory_row_main_conveyor(row: int) -> void:
 	var nose_guard_radius := 0.79
 	var nose_guard_segments := 12
 	for guard_i in range(nose_guard_segments):
-		var a0 := -PI * 0.5 + (float(guard_i) / float(nose_guard_segments)) * PI
-		var a1 := -PI * 0.5 + (float(guard_i + 1) / float(nose_guard_segments)) * PI
+		# Rotate only line one's curved end guard by 180 degrees so its arc
+		# faces the opposite direction behind the machines.
+		var guard_rotation := PI if row == 0 else 0.0
+		var a0 := -PI * 0.5 + (float(guard_i) / float(nose_guard_segments)) * PI + guard_rotation
+		var a1 := -PI * 0.5 + (float(guard_i + 1) / float(nose_guard_segments)) * PI + guard_rotation
 		var p0 := Vector3(nose_center_x + cos(a0) * nose_guard_radius, 1.105, z + sin(a0) * nose_guard_radius)
 		var p1 := Vector3(nose_center_x + cos(a1) * nose_guard_radius, 1.105, z + sin(a1) * nose_guard_radius)
 		var guard_segment := _box("FactoryMainConveyorNoseGuard%d_%d" % [row, guard_i], (p0 + p1) * 0.5, Vector3(p0.distance_to(p1) + 0.035, 0.27, 0.10), steel, false)
