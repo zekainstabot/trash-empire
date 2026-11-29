@@ -596,15 +596,16 @@ func _build_industrial_campus_details() -> void:
 
 func _build_world_bounds() -> void:
 	# Invisible collision walls keep the player inside the continuous playable map.
-	# The ground spans approximately X=-14..208 and Z=-37..37.
+	# The complete playable city and factory logistics yard share one level ground plane.
+	# Bounds include the rear freight roads, loading dock and central warehouse.
 	var wall_y := 4.0
 	var wall_height := 8.0
-	_add_invisible_barrier("WorldBoundaryWest", Vector3(-12.8, wall_y, 0.0), Vector3(1.2, wall_height, 76.0))
-	_add_invisible_barrier("WorldBoundaryEast", Vector3(206.8, wall_y, 0.0), Vector3(1.2, wall_height, 76.0))
-	# Leave a dedicated access opening for the drone annex on the north edge.
-	_add_invisible_barrier("WorldBoundaryNorthWest", Vector3(54.5, wall_y, -36.2), Vector3(135.0, wall_height, 1.2))
-	_add_invisible_barrier("WorldBoundaryNorthEast", Vector3(173.5, wall_y, -36.2), Vector3(67.0, wall_height, 1.2))
-	_add_invisible_barrier("WorldBoundarySouth", Vector3(97.0, wall_y, 36.2), Vector3(220.0, wall_height, 1.2))
+	_add_invisible_barrier("WorldBoundaryWest", Vector3(-12.8, wall_y, 0.0), Vector3(1.2, wall_height, 94.0))
+	_add_invisible_barrier("WorldBoundaryEast", Vector3(250.8, wall_y, 0.0), Vector3(1.2, wall_height, 94.0))
+	# Leave the existing access opening for the drone annex on the north edge.
+	_add_invisible_barrier("WorldBoundaryNorthWest", Vector3(54.5, wall_y, -47.2), Vector3(135.0, wall_height, 1.2))
+	_add_invisible_barrier("WorldBoundaryNorthEast", Vector3(194.0, wall_y, -47.2), Vector3(108.0, wall_height, 1.2))
+	_add_invisible_barrier("WorldBoundarySouth", Vector3(117.0, wall_y, 47.2), Vector3(262.0, wall_height, 1.2))
 
 
 func _build_city_rework_layout() -> void:
@@ -617,8 +618,9 @@ func _build_city_rework_layout() -> void:
 	var white := Color(0.82, 0.83, 0.79)
 	var yellow := Color(0.91, 0.68, 0.20)
 
-	# One continuous hidden collision foundation supports every visible surface, including asphalt, sidewalks, factory floors and landscaped areas. This prevents falling through decorative meshes that intentionally have no individual collision.
-	_box("CityTerrain", Vector3(97.0, -0.34, 0.0), Vector3(222.0, 0.68, 74.0), terrain, true)
+	# One continuous, level collision foundation covers the entire city, factory,
+	# rear service roads and loading/warehouse yard. Its walkable top is exactly Y=0.
+	_box("CityTerrain", Vector3(117.0, -0.34, 0.0), Vector3(262.0, 0.68, 94.0), terrain, true)
 	_box("CityUnifiedPaving", Vector3(49.0, 0.025, 0.0), Vector3(126.0, 0.07, 74.0), sidewalk, false)
 	_box("FinalCleanupGroundWest", Vector3(121.25, -0.34, 0.0), Vector3(18.5, 0.68, 74.0), terrain, true)
 	_box("FinalCleanupGroundEast", Vector3(205.0, -0.34, 0.0), Vector3(6.0, 0.68, 74.0), terrain, true)
@@ -5192,11 +5194,11 @@ func _build_recycling_mega_factory() -> void:
 	var belt_color := Color(0.035, 0.055, 0.06)
 	var concrete := Color(0.39, 0.43, 0.42)
 
-	# One continuous raised slab combines the factory floor and its front apron.
-	# Its lower face meets the city terrain at Y=0, avoiding overlapping visible foundations.
-	_box("UnifiedFactoryFoundation", Vector3(166.25, 0.12, 0.0), Vector3(71.5, 0.24, 72.0), concrete, true)
-	# The service lane is a painted surface detail placed on top of the unified slab.
-	_box("FactoryServiceLane", Vector3(166.0, 0.258, -35.0), Vector3(65.0, 0.035, 3.0), Color(0.29, 0.33, 0.33), false)
+	# The factory apron is a visual finish only. The shared CityTerrain collider
+	# remains the sole walkable height, so autonomous units never need to climb a slab.
+	_box("UnifiedFactoryFoundation", Vector3(166.25, -0.105, 0.0), Vector3(71.5, 0.24, 72.0), concrete, false)
+	# Painted service-lane detail sits almost flush with the common Y=0 ground plane.
+	_box("FactoryServiceLane", Vector3(166.0, 0.018, -35.0), Vector3(65.0, 0.035, 3.0), Color(0.29, 0.33, 0.33), false)
 
 	# Open-air factory: no roof, walls, or structural columns.
 
@@ -5209,7 +5211,7 @@ func _build_recycling_mega_factory() -> void:
 		var z := _factory_row_z(row)
 		var row_number := row + 1
 		# A clean painted lane with a divider only in the middle of each gap.
-		_box("FactoryRowFloor%d" % row, Vector3(174.0, 0.292, z), Vector3(48.0, 0.012, 10.8), Color(0.34, 0.38, 0.37), false)
+		_box("FactoryRowFloor%d" % row, Vector3(174.0, 0.008, z), Vector3(48.0, 0.012, 10.8), Color(0.34, 0.38, 0.37), false)
 		_box("FactoryRowDivider%d" % row, Vector3(174.0, 0.14, z + 6.35), Vector3(48.0, 0.10, 0.14), safety, false)
 		_box("FactoryRowEdge%d" % row, Vector3(174.0, 0.14, z - 6.35), Vector3(48.0, 0.10, 0.14), teal, false)
 
@@ -5230,7 +5232,7 @@ func _build_recycling_mega_factory() -> void:
 			var x := 151.0 + float(machine_index) * 13.0
 			var station_index := row * 3 + machine_index
 			var machine_built := station_index < mega_factory_built_count
-			# The row floor top is at Y=0.298; keep every build marker above it.
+			# Build pads are shallow visual markings above the common flat ground plane.
 			_box("MegaProcessBuildPad", Vector3(x, 0.322, z), Vector3(5.8, 0.045, 4.8), dark_steel if machine_built else Color(0.22, 0.25, 0.20), false)
 			var pad_edge: Color = Color(0.34, 0.40, 0.36) if machine_built else safety
 			# Four thick, high-contrast perimeter rails clearly show the machine footprint.
@@ -5322,7 +5324,7 @@ func _build_recycling_mega_factory() -> void:
 		_box("FactoryFreightOuterSidewalk", Vector3(188.5, 0.075, side * 43.15), Vector3(121.0, 0.15, 2.7), Color(0.43, 0.29, 0.19), false)
 
 	# Shared truck loading yard is placed beside the right-hand ends of all five lines.
-	_box("FactoryLoadingDock", Vector3(211.0, 0.22, 0.0), Vector3(14.0, 0.28, 64.0), Color(0.25, 0.29, 0.29), false)
+	_box("FactoryLoadingDock", Vector3(211.0, -0.13, 0.0), Vector3(14.0, 0.28, 64.0), Color(0.25, 0.29, 0.29), false)
 	for dock_row in range(5):
 		var dock_z := _factory_row_z(dock_row)
 		_box("FactoryTruckLane", Vector3(211.0, 0.39, dock_z), Vector3(12.0, 0.035, 0.14), safety, false)
@@ -5332,7 +5334,7 @@ func _build_recycling_mega_factory() -> void:
 	var warehouse_steel := Color(0.20, 0.28, 0.30)
 	var warehouse_light := Color(0.43, 0.52, 0.52)
 	var warehouse_teal := Color(0.035, 0.34, 0.35)
-	_box("CentralWarehouseFoundation", Vector3(228.5, 0.12, 0.0), Vector3(18.0, 0.24, 68.0), Color(0.22, 0.27, 0.27), false)
+	_box("CentralWarehouseFoundation", Vector3(228.5, -0.11, 0.0), Vector3(18.0, 0.24, 68.0), Color(0.22, 0.27, 0.27), false)
 	_box("CentralWarehouseRearWall", Vector3(237.2, 4.65, 0.0), Vector3(0.35, 9.0, 67.0), warehouse_dark, false)
 	_box("CentralWarehouseNorthWall", Vector3(228.5, 4.65, -33.2), Vector3(17.2, 9.0, 0.35), warehouse_steel, false)
 	_box("CentralWarehouseSouthWall", Vector3(228.5, 4.65, 33.2), Vector3(17.2, 9.0, 0.35), warehouse_steel, false)
