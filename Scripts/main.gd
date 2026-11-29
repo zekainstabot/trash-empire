@@ -5714,9 +5714,10 @@ func _build_waste_feed_conveyor_network() -> void:
 	# Its left end meets the tank outlet and its right end meets the middle of the five-row feed spine.
 	_box("WasteFeedMainFrame", Vector3(137.7, 0.68, 0.0), Vector3(18.6, 0.30, 1.8), dark_steel, false)
 	_box("WasteFeedMainBelt", Vector3(137.7, 0.925, 0.0), Vector3(18.35, 0.08, 1.35), belt_color, false)
-	# Keep the final section of the trunk open where it meets the distributor.
+	# Raised side guards run along the complete tank-to-distributor belt.
+	# The trunk joins the distributor at its end, so neither long side needs a gap.
 	for side_z in [-0.78, 0.78]:
-		_box("WasteFeedMainRail", Vector3(135.55, 1.08, side_z), Vector3(14.05, 0.28, 0.08), steel, false)
+		_box("WasteFeedMainRail", Vector3(137.7, 1.08, side_z), Vector3(18.6, 0.28, 0.08), steel, false)
 	for transfer_x in range(129, 145, 2):
 		var transfer_roller := _cylinder("WasteFeedMainRoller", Vector3(float(transfer_x), 0.88, 0.0), 0.045, 1.05, Color(0.12, 0.16, 0.17), false)
 		transfer_roller.rotation_degrees.x = 90.0
