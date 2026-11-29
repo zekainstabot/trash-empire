@@ -619,7 +619,7 @@ func _build_city_rework_layout() -> void:
 	var white := Color(0.82, 0.83, 0.79)
 	var yellow := Color(0.91, 0.68, 0.20)
 
-	_box("CityTerrain", Vector3(49.0, -0.34, 0.0), Vector3(126.0, 0.68, 74.0), terrain, true)
+	# One continuous hidden collision foundation supports every visible surface, including asphalt, sidewalks, factory floors and landscaped areas. This prevents falling through decorative meshes that intentionally have no individual collision.\n	_box("CityTerrain", Vector3(97.0, -0.34, 0.0), Vector3(222.0, 0.68, 74.0), terrain, true)
 	_box("CityUnifiedPaving", Vector3(49.0, 0.025, 0.0), Vector3(126.0, 0.07, 74.0), sidewalk, false)
 	_box("FinalCleanupGroundWest", Vector3(121.25, -0.34, 0.0), Vector3(18.5, 0.68, 74.0), terrain, true)
 	_box("FinalCleanupGroundEast", Vector3(205.0, -0.34, 0.0), Vector3(6.0, 0.68, 74.0), terrain, true)
