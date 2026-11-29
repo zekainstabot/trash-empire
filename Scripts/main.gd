@@ -1071,8 +1071,32 @@ func _make_sorting_robot(category_index: int, robot_color: Color) -> Node3D:
 	return robot
 
 func _factory_waste_drop_point() -> Vector3:
-	# Center of the open loading apron in front of the factory waste tank.
+	# Shared center of the marked unloading bay in front of the main waste tank.
 	return Vector3(124.8, 0.0, 8.5)
+
+
+func _is_inside_waste_drop_zone(position: Vector3) -> bool:
+	var drop_point := _factory_waste_drop_point()
+	return absf(position.x - drop_point.x) <= 4.0 and absf(position.z - drop_point.z) <= 3.0
+
+
+func _build_waste_drop_zone() -> void:
+	# One clearly marked service bay shared by the player and every waste carrier.
+	_box("WasteDropZonePad", Vector3(124.8, 0.105, 8.5), Vector3(8.4, 0.08, 6.4), Color(0.10, 0.17, 0.17), false)
+	for side in [-1.0, 1.0]:
+		_box("WasteDropZoneLongMark", Vector3(124.8, 0.17, 8.5 + side * 3.12), Vector3(8.25, 0.07, 0.12), Color(0.98, 0.68, 0.16), false)
+		_box("WasteDropZoneShortMark", Vector3(124.8 + side * 4.08, 0.17, 8.5), Vector3(0.12, 0.07, 6.15), Color(0.98, 0.68, 0.16), false)
+	var zone_label := Label3D.new()
+	zone_label.name = "WasteDropZoneLabel"
+	zone_label.text = "WASTE DROP-OFF\nSTAND HERE TO UNLOAD"
+	zone_label.position = Vector3(124.8, 1.65, 8.5)
+	zone_label.font_size = 24
+	zone_label.pixel_size = 0.010
+	zone_label.outline_size = 7
+	zone_label.outline_modulate = Color(0.005, 0.012, 0.015, 1.0)
+	zone_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	zone_label.modulate = Color(1.0, 0.82, 0.32)
+	add_child(zone_label)
 
 
 func _drone_station_point() -> Vector3:
@@ -1229,7 +1253,7 @@ func _process_sorting_robots(delta: float) -> void:
 			# Sorting loaders face local -Z (bucket/front grille). Steer the chassis
 			# toward the destination, then move only along that forward axis.
 			_ground_robot_forward_step(robot, drop_point, _sorting_robot_speed() * delta, delta, 7.0)
-			if robot.global_position.distance_to(drop_point) < 0.8:
+			if _is_inside_waste_drop_zone(robot.global_position):
 				var cargo := _get_meta_node(robot, "cargo")
 				if is_instance_valid(cargo):
 					if not waste_tank_built or waste_tank_inventory >= _waste_tank_capacity():
@@ -3440,7 +3464,7 @@ func _process_street_sweeper(delta: float) -> void:
 			dump_point.y = sweeper.global_position.y
 			_face_travel_direction(sweeper, dump_point, delta, 5.0)
 			_drive_street_sweeper(sweeper, dump_point, 2.4)
-			if sweeper.global_position.distance_to(dump_point) <= 1.1:
+			if _is_inside_waste_drop_zone(sweeper.global_position):
 				if waste_tank_built and waste_tank_inventory < _waste_tank_capacity():
 					var delivered := mini(cargo, _waste_tank_capacity() - waste_tank_inventory)
 					waste_tank_inventory += delivered
@@ -4037,13 +4061,12 @@ func _process_helper_drones(delta: float) -> void:
 			if is_instance_valid(scan_light):
 				scan_light.scale.y = 0.7 + 0.3 * (0.5 + 0.5 * sin(visual_phase + float(scan_index) * PI))
 		if drone.get_meta("returning", false):
-			var return_pos := _drone_dock_point(drone)
+			var dock_slot := helper_drones.find(drone)
+			var return_pos := _factory_waste_drop_point() + Vector3(0.0, 1.8, (float(maxi(dock_slot, 0)) - 1.0) * 1.25)
 			_face_travel_direction(drone, return_pos, delta, 5.0)
 			_ground_robot_forward_step(drone, return_pos, drone_speed * delta, delta, 5.0)
-			if drone.global_position.distance_to(return_pos) <= 2.5:
+			if _is_inside_waste_drop_zone(drone.global_position):
 				drone.set_meta("deposited", true)
-				# Unload from the drone's own update loop so delivery never depends
-				# on the player's auto-sell area or proximity to the tank.
 				_drone_deposit_cycle(drone)
 			continue
 		var lifting_item := _get_meta_node(drone, "lifting_item")
@@ -4242,7 +4265,7 @@ func _process_ground_collector(delta: float) -> void:
 	if bool(rover.get_meta("returning", false)):
 		var home := _factory_waste_drop_point()
 		_ground_robot_forward_step(rover, home, speed * delta, delta, 9.0)
-		if Vector2(rover.global_position.x - home.x, rover.global_position.z - home.z).length() < 1.4:
+		if _is_inside_waste_drop_zone(rover.global_position):
 			_ground_collector_deposit_cycle(rover, delta)
 		return
 
@@ -4315,6 +4338,8 @@ func _ground_collector_deposit_cycle(rover: Node3D, delta: float) -> void:
 	if slots <= 0:
 		rover.set_meta("returning", false)
 		return
+	if not _is_inside_waste_drop_zone(rover.global_position):
+		return
 	var timer := float(rover.get_meta("deposit_timer", 0.0)) + delta
 	var seconds_per_item := maxf(0.35, 1.35 - float(ground_robot_level - 1) * 0.18)
 	if timer < seconds_per_item:
@@ -4361,6 +4386,8 @@ func _ground_collector_deposit_cycle(rover: Node3D, delta: float) -> void:
 
 func _drone_deposit_cycle(drone: Node3D) -> void:
 	if not is_instance_valid(drone) or not drone.get_meta("returning", false):
+		return
+	if not _is_inside_waste_drop_zone(drone.global_position):
 		return
 	var slots := int(drone.get_meta("cargo_slots", 0))
 	if slots <= 0:
@@ -4425,8 +4452,7 @@ func _process_auto_sell(delta: float) -> void:
 		var city_xz := Vector2(SELL_POINT.x, SELL_POINT.z)
 		if player_xz.distance_to(startup_xz) < player_xz.distance_to(city_xz):
 			unloading_point = STARTER_SELL_POINT
-	var unload_xz := Vector2(unloading_point.x, unloading_point.z)
-	var inside_zone := player_xz.distance_to(unload_xz) <= 5.5
+	var inside_zone := _is_inside_waste_drop_zone(player.global_position) if waste_tank_built else player_xz.distance_to(Vector2(unloading_point.x, unloading_point.z)) <= 5.5
 	if not inside_zone or carried <= 0:
 		unload_timer = 0.0
 		return
@@ -6017,6 +6043,7 @@ func _build_city_dump_area() -> void:
 	add_child(trigger)
 	if waste_tank_built:
 		_build_waste_tank_structure()
+		_build_waste_drop_zone()
 		waste_tank_build_label.visible = false
 	_build_drone_station()
 
@@ -6036,6 +6063,7 @@ func _on_waste_tank_build_entered(body: Node3D) -> void:
 	money -= BUILD_COST
 	waste_tank_built = true
 	_build_waste_tank_structure()
+	_build_waste_drop_zone()
 	_build_waste_feed_conveyor_network()
 	if is_instance_valid(waste_tank_build_label):
 		waste_tank_build_label.visible = false
