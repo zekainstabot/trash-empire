@@ -5732,17 +5732,19 @@ func _build_waste_feed_conveyor_network() -> void:
 		distributor_gaps.append(_factory_row_z(row))
 	var gap_half_width := 1.65
 	var rail_cursor := -30.5
+	# The branch conveyors connect from the factory's right-hand side.
+	# Keep the opposite (left) guard continuous; open only the joining side,
+	# and only across the exact branch-mouth width.
+	_box("WasteFeedDistributorRailLeft", Vector3(146.12, 1.08, 0.0), Vector3(0.08, 0.28, 61.0), steel, false)
 	for gap_center in distributor_gaps:
 		var gap_start: float = gap_center - gap_half_width
 		var segment_length: float = gap_start - rail_cursor
 		if segment_length > 0.25:
-			for side_x in [146.12, 147.88]:
-				_box("WasteFeedDistributorRail", Vector3(side_x, 1.08, rail_cursor + segment_length * 0.5), Vector3(0.08, 0.28, segment_length), steel, false)
+			_box("WasteFeedDistributorRailRight", Vector3(147.88, 1.08, rail_cursor + segment_length * 0.5), Vector3(0.08, 0.28, segment_length), steel, false)
 		rail_cursor = gap_center + gap_half_width
 	var final_length := 30.5 - rail_cursor
 	if final_length > 0.25:
-		for side_x in [146.12, 147.88]:
-			_box("WasteFeedDistributorRail", Vector3(side_x, 1.08, rail_cursor + final_length * 0.5), Vector3(0.08, 0.28, final_length), steel, false)
+		_box("WasteFeedDistributorRailRight", Vector3(147.88, 1.08, rail_cursor + final_length * 0.5), Vector3(0.08, 0.28, final_length), steel, false)
 	
 	# Use the existing distributor spine; avoid a duplicate parallel conveyor.
 	
@@ -5845,24 +5847,11 @@ func _build_factory_row_main_conveyor(row: int) -> void:
 		var p1 := Vector3(nose_center_x + cos(a1) * nose_guard_radius, 1.105, z + sin(a1) * nose_guard_radius)
 		var guard_segment := _box("FactoryMainConveyorNoseGuard%d_%d" % [row, guard_i], (p0 + p1) * 0.5, Vector3(p0.distance_to(p1) + 0.035, 0.27, 0.10), steel, false)
 		guard_segment.rotation_degrees.y = -rad_to_deg(atan2(p1.z - p0.z, p1.x - p0.x))
-	# Side guards run along the full conveyor, with only a short opening exactly
-	# where the incoming branch joins the main belt.
-	# Match the opening to the full width of the incoming branch mouth.
-	var merge_open_start := start_x
-	var merge_open_end := start_x + 1.45
-	var guard_segments := [
-		[ start_x, merge_open_start ],
-		[ merge_open_end, end_x ]
-	]
+	# Both side edges remain continuous: the feed branch joins the conveyor
+	# at its open end, not through either long side guard.
 	for side_z in [z - 0.79, z + 0.79]:
-		for segment in guard_segments:
-			var segment_start: float = segment[0]
-			var segment_end: float = segment[1]
-			var segment_length := segment_end - segment_start
-			if segment_length > 0.05:
-				var segment_center := (segment_start + segment_end) * 0.5
-				_box("FactoryMainConveyorRail%d" % row, Vector3(segment_center, 1.105, side_z), Vector3(segment_length, 0.27, 0.10), steel, false)
-				_box("FactoryMainConveyorSafetyEdge%d" % row, Vector3(segment_center, 1.245, side_z), Vector3(segment_length, 0.025, 0.055), safety_yellow, false)
+		_box("FactoryMainConveyorRail%d" % row, Vector3(center_x, 1.105, side_z), Vector3(belt_length, 0.27, 0.10), steel, false)
+		_box("FactoryMainConveyorSafetyEdge%d" % row, Vector3(center_x, 1.245, side_z), Vector3(belt_length, 0.025, 0.055), safety_yellow, false)
 	# Exposed support stringers and cross-braced legs at regular intervals.
 	for side_z in [z - 0.70, z + 0.70]:
 		_box("FactoryMainConveyorStringer%d" % row, Vector3(center_x, 0.73, side_z), Vector3(belt_length, 0.20, 0.10), steel, false)
