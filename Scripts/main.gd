@@ -414,6 +414,7 @@ func _build_world() -> void:
 	add_child(sun)
 
 	_build_city_rework_layout()
+	_build_drone_station()
 	_build_industrial_road_fixtures()
 	_build_street_sweeper()
 	_build_city_dump_area()
@@ -623,8 +624,8 @@ func _build_city_rework_layout() -> void:
 	_box("FinalCleanupGroundEast", Vector3(205.0, -0.34, 0.0), Vector3(6.0, 0.68, 74.0), grass, true)
 	# Separate northern annex gives the autonomous drones a clear home away from roads,
 	# factory conveyors, loading trucks and sorting equipment.
-	_box("DroneHubAnnexGround", Vector3(130.0, -0.34, -17.5), Vector3(18.0, 0.68, 15.0), grass, true)
-	_box("DroneHubAccessPath", Vector3(130.0, 0.035, -12.5), Vector3(5.5, 0.07, 5.5), Color(0.43, 0.46, 0.42), false)
+	_box("DroneHubAnnexGround", Vector3(130.0, -0.34, 0.0), Vector3(18.0, 0.68, 15.0), grass, true)
+	_box("DroneHubAccessPath", Vector3(130.0, 0.035, 5.0), Vector3(5.5, 0.07, 5.5), Color(0.43, 0.46, 0.42), false)
 
 	# Dark charcoal asphalt, raised curbs and layered markings make this read as a
 	# paved multi-lane boulevard rather than a flat grey platform.
@@ -1101,7 +1102,7 @@ func _build_waste_drop_zone() -> void:
 
 func _drone_station_point() -> Vector3:
 	# A dedicated northern annex, clear of all city streets and factory equipment.
-	return Vector3(130.0, 0.0, -17.5)
+	return Vector3(130.0, 0.0, 0.0)
 
 
 func _drone_dock_point(drone: Node3D) -> Vector3:
@@ -3939,7 +3940,7 @@ func _build_helper_drones() -> void:
 		drone.set_meta("scan_lights", scan_lights)
 		drone.set_meta("visual_phase", float(i) * 1.7)
 
-		drone.visible = i < drone_level
+		drone.visible = i < maxi(drone_level, 1)
 		drone.global_position = _drone_dock_point(drone)
 		drone.set_meta("target", null)
 		drone.set_meta("cargo_slots", 0)
@@ -3954,7 +3955,7 @@ func _build_helper_drones() -> void:
 func _refresh_helper_drone_visibility() -> void:
 	for i in range(helper_drones.size()):
 		if is_instance_valid(helper_drones[i]):
-			helper_drones[i].visible = i < drone_level
+			helper_drones[i].visible = i < maxi(drone_level, 1)
 
 
 func _build_ground_collector() -> void:
