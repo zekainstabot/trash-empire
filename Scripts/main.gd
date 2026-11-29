@@ -73,14 +73,9 @@ var suction_pressure_light: OmniLight3D
 var unload_timer := 0.0
 var upgrade_panel: Panel
 var trash_nodes: Array[Node3D] = []
-var final_zone_cleaned := 0
-var final_cleanup_spawned := false
 var total_trash_collected := 0
-var final_zone_label: Label
-const FINAL_ZONE_TARGET := 60000
 const COLLECTION_TARGET := 600000
-const FINAL_ZONE_MISSION_TARGET := 1000
-const MISSION_ORDER := [0, 1, 2, 4, 5, 6, 7, 3, 8, 9, 10, 12, 16, 31, 22, 23, 13, 14, 15, 19, 20, 21, 24, 25, 26, 27, 28, 29, 17, 18, 30]
+const MISSION_ORDER := [0, 1, 2, 4, 5, 6, 7, 3, 8, 9, 10, 12, 16, 31, 22, 23, 13, 14, 15, 19, 20, 21, 24, 25, 26, 27, 28, 17, 30]
 const FINAL_LANDFILL_CLUSTERS := [
 	Vector2(-6.0, -22.0), Vector2(8.0, 18.0), Vector2(22.0, -14.0),
 	Vector2(38.0, 8.0), Vector2(54.0, -23.0), Vector2(70.0, 18.0),
@@ -1292,7 +1287,7 @@ func _process_sorting_robots(delta: float) -> void:
 		destination.y = robot.global_position.y
 		_ground_robot_forward_step(robot, destination, _sorting_robot_speed() * delta, delta, 8.0)
 		if robot.global_position.distance_to(destination) <= 0.65:
-			_register_final_cleanup_pickup(target)
+			_register_trash_pickup(target)
 			var keep_transform := target.global_transform
 			target.reparent(robot)
 			target.global_transform = keep_transform
@@ -2239,9 +2234,6 @@ func _build_ui() -> void:
 	layer.add_child(panel)
 	money_label = _label("CASH  0 ZC", Vector2(32, 27), 22, layer)
 	bag_label = _label("BAG  0 / 5", Vector2(32, 64), 18, layer)
-	final_zone_label = _label("COLLECTED  0 / 600,000", Vector2(32, 94), 14, layer)
-	final_zone_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.30))
-	_update_final_zone_label()
 
 	# Large, high-contrast mission card. Keep instructions short and readable on phones.
 	var mission_card := Panel.new()
@@ -2543,8 +2535,6 @@ func _start_new_world() -> void:
 	if not world_initialized:
 		await _close_main_menu()
 	money = 0
-	final_zone_cleaned = 0
-	final_cleanup_spawned = false
 	total_trash_collected = 0
 	tutorial_mission_stage = 0
 	carried = 0
@@ -2781,10 +2771,6 @@ func _close_main_menu() -> void:
 		_refresh_delivery_fleet()
 		_apply_unlocked_districts()
 		world_initialized = true
-		if final_cleanup_spawned or tutorial_mission_stage >= 29:
-			final_cleanup_spawned = true
-			_spawn_final_cleanup_trash()
-			_save_game()
 		if is_instance_valid(main_menu_play_button):
 			main_menu_play_button.disabled = false
 	# Explicitly activate gameplay and reveal every HUD/world overlay hidden by the title menu.
@@ -3502,16 +3488,11 @@ func _process_street_sweeper(delta: float) -> void:
 				break
 
 
-func _register_final_cleanup_pickup(item: Node3D) -> void:
+func _register_trash_pickup(item: Node3D) -> void:
 	if not is_instance_valid(item):
 		return
-	# Endgame salvage bundles represent 100 units; ordinary litter represents one.
-	var cleanup_units := maxi(0, int(item.get_meta("final_cleanup_units", 0)))
-	var collected_units := maxi(1, cleanup_units)
-	total_trash_collected += collected_units
-	if cleanup_units > 0:
-		final_zone_cleaned = mini(FINAL_ZONE_TARGET, final_zone_cleaned + cleanup_units)
-	_update_final_zone_label()
+	total_trash_collected += 1
+	_update_total_trash_label()
 	_update_missions()
 	_maintain_city_trash_supply()
 	_save_game()
@@ -4924,8 +4905,6 @@ func _refresh_expansion_world_button() -> void:
 func _save_game() -> void:
 	var save := ConfigFile.new()
 	save.set_value("progress", "money", money)
-	save.set_value("progress", "final_zone_cleaned", final_zone_cleaned)
-	save.set_value("progress", "final_cleanup_spawned", final_cleanup_spawned)
 	save.set_value("progress", "total_trash_collected", total_trash_collected)
 	save.set_value("progress", "tutorial_mission_stage", tutorial_mission_stage)
 	save.set_value("progress", "tutorial_mission_version", 2)
@@ -4986,8 +4965,6 @@ func _load_game() -> void:
 	if save.load("user://trash_empire.save") != OK:
 		return
 	money = float(save.get_value("progress", "money", 0.0))
-	final_zone_cleaned = clampi(int(save.get_value("progress", "final_zone_cleaned", 0)), 0, FINAL_ZONE_TARGET)
-	final_cleanup_spawned = bool(save.get_value("progress", "final_cleanup_spawned", false))
 	total_trash_collected = int(save.get_value("progress", "total_trash_collected", final_zone_cleaned))
 	tutorial_mission_stage = clampi(int(save.get_value("progress", "tutorial_mission_stage", 0)), 0, 30)
 	capacity = clampi(int(save.get_value("progress", "capacity", 4)), 4, 40)
@@ -6161,143 +6138,10 @@ func _apply_rare_drop(item: Node3D, rng: RandomNumberGenerator) -> void:
 	elif chances.x > 0.0 and roll < chances.x + chances.y:
 		item.set_meta("rare_type", "silver")
 
-func _spawn_final_cleanup_trash() -> void:
-	# Each interactive salvage bundle represents up to 100 visible landfill units.
-	var remaining_units := maxi(0, FINAL_ZONE_TARGET - final_zone_cleaned)
-	var remaining_objects := ceili(float(remaining_units) / 100.0)
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	_build_final_landfill_debris(remaining_units, rng)
-	for i in range(remaining_objects):
-		var units_in_bundle := mini(100, remaining_units - i * 100)
-		var item := Node3D.new()
-		item.set_script(TRASH_SCRIPT)
-		item.set_meta("final_cleanup_units", units_in_bundle)
-		item.position = _random_final_landfill_position(rng)
-		add_child(item)
-		trash_nodes.append(item)
-
-
-func _is_safe_final_landfill_position(point: Vector2) -> bool:
-	# Keep salvage piles out of vehicle lanes, crossings, machine footprints and service pads.
-	if point.x < 112.0:
-		if not _is_clear_trash_spawn(Vector3(point.x, 0.05, point.y)):
-			return false
-		if absf(point.y) < 4.65:
-			return false
-		for street_x in [16.0, 48.0, 80.0, 104.0]:
-			if absf(point.x - street_x) < 3.9:
-				return false
-		for street_z in [-22.0, 22.0]:
-			if absf(point.y - street_z) < 3.35:
-				return false
-		return true
-	if point.x < 135.0:
-		return false
-	if point.distance_to(Vector2(STARTER_SELL_POINT.x, STARTER_SELL_POINT.z)) < 7.0:
-		return false
-	for row in range(5):
-		var row_z: float = _factory_row_z(row)
-		if absf(point.y - row_z) < 3.35:
-			return false
-		if absf(absf(point.y - row_z) - 4.92) < 0.72:
-			return false
-	return true
-
-
-func _random_final_landfill_position(rng: RandomNumberGenerator) -> Vector3:
-	# Endgame debris is distributed through open yards and parks, never on roads or machinery.
-	var point := Vector2.ZERO
-	var accepted := false
-	for attempt in range(24):
-		if rng.randf() < 0.78:
-			var center: Vector2 = FINAL_LANDFILL_CLUSTERS[rng.randi_range(0, FINAL_LANDFILL_CLUSTERS.size() - 1)]
-			point = center + Vector2(rng.randfn(0.0, 4.2), rng.randfn(0.0, 3.6))
-		else:
-			point = Vector2(rng.randf_range(-11.0, 203.0), rng.randf_range(-29.0, 29.0))
-		point.x = clampf(point.x, -11.5, 203.0)
-		point.y = clampf(point.y, -29.0, 29.0)
-		if _is_safe_final_landfill_position(point):
-			accepted = true
-			break
-	if not accepted:
-		point = Vector2(8.0, 18.0)
-	var nearest_cluster_distance := 1000.0
-	for center in FINAL_LANDFILL_CLUSTERS:
-		nearest_cluster_distance = minf(nearest_cluster_distance, point.distance_to(center))
-	var small_pile_height := maxf(0.0, 1.0 - nearest_cluster_distance / 6.5) * 1.25
-	return Vector3(point.x, 0.30 + small_pile_height + rng.randf_range(0.0, 0.16), point.y)
-
-
-func _build_final_landfill_debris(remaining_units: int, rng: RandomNumberGenerator) -> void:
-	if remaining_units <= 0:
-		return
-	var debris_meshes: Array[Mesh] = []
-	var box := BoxMesh.new()
-	box.size = Vector3(0.62, 0.20, 0.46)
-	debris_meshes.append(box)
-	var bottle := CylinderMesh.new()
-	bottle.top_radius = 0.13
-	bottle.bottom_radius = 0.18
-	bottle.height = 0.52
-	bottle.radial_segments = 8
-	debris_meshes.append(bottle)
-	var scrap := SphereMesh.new()
-	scrap.radius = 0.25
-	scrap.height = 0.34
-	scrap.radial_segments = 8
-	scrap.rings = 5
-	debris_meshes.append(scrap)
-	var tire := TorusMesh.new()
-	tire.inner_radius = 0.13
-	tire.outer_radius = 0.29
-	tire.rings = 8
-	tire.ring_segments = 12
-	debris_meshes.append(tire)
-	var debris_colors := [
-		Color(0.48, 0.34, 0.22),
-		Color(0.18, 0.43, 0.39),
-		Color(0.57, 0.59, 0.53),
-		Color(0.075, 0.085, 0.08)
-	]
-	var debris_names := ["LandfillCardboard", "LandfillBottles", "LandfillScrap", "LandfillTires"]
-	var base_count := int(remaining_units / 4)
-	var extra_count := remaining_units % 4
-	for kind in range(4):
-		var count := base_count + (1 if kind < extra_count else 0)
-		if count <= 0:
-			continue
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = debris_meshes[kind]
-		multimesh.instance_count = count
-		var visual := MultiMeshInstance3D.new()
-		visual.name = debris_names[kind]
-		visual.multimesh = multimesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = debris_colors[kind]
-		material.roughness = 0.94
-		visual.material_override = material
-		visual.custom_aabb = AABB(Vector3(-12.0, -0.5, -31.0), Vector3(216.0, 6.0, 62.0))
-		add_child(visual)
-		for instance_index in range(count):
-			var position := _random_final_landfill_position(rng)
-			var random_scale := Vector3(
-				rng.randf_range(0.72, 1.35),
-				rng.randf_range(0.72, 1.30),
-				rng.randf_range(0.72, 1.35)
-			)
-			var basis := Basis.from_euler(Vector3(
-				rng.randf_range(-0.65, 0.65),
-				rng.randf_range(0.0, TAU),
-				rng.randf_range(-0.65, 0.65)
-			)).scaled(random_scale)
-			multimesh.set_instance_transform(instance_index, Transform3D(basis, position))
-
-func _update_final_zone_label() -> void:
-	if is_instance_valid(final_zone_label):
+func _update_total_trash_label() -> void:
+	if is_instance_valid(total_trash_label):
 		var displayed_total := mini(total_trash_collected, COLLECTION_TARGET)
-		final_zone_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
+		total_trash_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
 
 
 func _format_counter(value: int) -> String:
@@ -6307,7 +6151,7 @@ func _format_counter(value: int) -> String:
 func _count_regular_trash() -> int:
 	var count := 0
 	for item in trash_nodes:
-		if is_instance_valid(item) and not item.is_queued_for_deletion() and not item.has_meta("final_cleanup_units"):
+		if is_instance_valid(item) and not item.is_queued_for_deletion():
 			count += 1
 	return count
 
@@ -6475,7 +6319,6 @@ func _mission_is_complete(stage: int) -> bool:
 		17:
 			return total_trash_collected >= 100
 		18:
-			return final_zone_cleaned >= FINAL_ZONE_MISSION_TARGET
 		19:
 			return ground_robot_level >= 1
 		20:
@@ -6514,12 +6357,6 @@ func _update_missions() -> void:
 		tutorial_mission_stage += 1
 	if tutorial_mission_stage != previous_stage:
 		_save_game()
-	if world_initialized and tutorial_mission_stage >= 29 and not final_cleanup_spawned:
-		final_cleanup_spawned = true
-		_spawn_final_cleanup_trash()
-		_set_message("FINAL LANDFILL UNLOCKED — clear the endgame waste piles.")
-		_save_game()
-
 	var mission_texts: Array[String] = [
 		"Collect 5 pieces of litter.\nUse COLLECT near the rubbish.",
 		"Empty your backpack.\nGo to the YELLOW recycling pad and wait until the bag is empty.",
@@ -6539,7 +6376,6 @@ func _update_missions() -> void:
 		"Speed up package preparation.\nUPGRADES → FLEET → PACKAGING SPEED.",
 		"Build factory waste storage.\nGo to the marked tank pad. It costs 120 ZC.",
 		"Collect 100 pieces of litter.\nProgress: %d / 100" % mini(total_trash_collected, 100),
-		"Clean the final landfill.\nRecycle 1,000 pieces there. Progress: %d / %d" % [mini(final_zone_cleaned, FINAL_ZONE_MISSION_TARGET), FINAL_ZONE_MISSION_TARGET],
 		"Build a ground collector robot.\nUPGRADES → ROBOT → GROUND COLLECTOR.",
 		"Improve sorting robots.\nUPGRADES → FACTORY → SORTING ROBOT EFFICIENCY.",
 		"Speed up factory conveyors.\nUPGRADES → FACTORY → CONVEYOR & FACTORY SPEED.",
