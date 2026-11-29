@@ -5192,11 +5192,11 @@ func _build_recycling_mega_factory() -> void:
 	var belt_color := Color(0.035, 0.055, 0.06)
 	var concrete := Color(0.39, 0.43, 0.42)
 
-	# Large, uncluttered factory floor and simple perimeter.
-	# Raise the factory slab above the city terrain top (Y=0) to prevent coplanar Z-fighting.
-	_box("MegaFactoryFoundation", Vector3(172.75, 0.12, 0.0), Vector3(58.5, 0.24, 72.0), concrete, true)
-	_box("FactoryServiceLane", Vector3(166.0, 0.025, -35.0), Vector3(65.0, 0.05, 3.0), Color(0.29, 0.33, 0.33), true)
-	_box("FactoryFrontApron", Vector3(137.0, -0.14, 0.0), Vector3(13.0, 0.28, 64.0), Color(0.31, 0.35, 0.34), true)
+	# One continuous raised slab combines the factory floor and its front apron.
+	# Its lower face meets the city terrain at Y=0, avoiding overlapping visible foundations.
+	_box("UnifiedFactoryFoundation", Vector3(166.25, 0.12, 0.0), Vector3(71.5, 0.24, 72.0), concrete, true)
+	# The service lane is a painted surface detail placed on top of the unified slab.
+	_box("FactoryServiceLane", Vector3(166.0, 0.258, -35.0), Vector3(65.0, 0.035, 3.0), Color(0.29, 0.33, 0.33), false)
 
 	# Open-air factory: no roof, walls, or structural columns.
 
