@@ -5152,7 +5152,7 @@ func _build_recycling_mega_factory() -> void:
 				_box("MegaFactoryPaymentPadEnd%d" % station_index, Vector3(x + payment_end * 2.84, 0.365, payment_z), Vector3(0.09, 0.055, 2.35), safety, false)
 			var payment_label := Label3D.new()
 			payment_label.name = "MegaFactoryPaymentLabel%d" % station_index
-			payment_label.text = "PAYMENT AREA\\nWAITING"
+			payment_label.text = "PAYMENT AREA\nWAITING"
 			payment_label.position = Vector3(x, 1.35, payment_z)
 			payment_label.font_size = 22
 			payment_label.pixel_size = 0.010
@@ -5902,14 +5902,14 @@ func _update_mega_factory_payment_labels() -> void:
 		if not is_instance_valid(payment_label):
 			continue
 		if station_index < mega_factory_built_count:
-			payment_label.text = "PAYMENT AREA\\nINSTALLED"
+			payment_label.text = "PAYMENT AREA\nINSTALLED"
 			payment_label.modulate = Color(0.45, 0.82, 0.68)
 		elif station_index == mega_factory_built_count:
 			var remaining := maxf(0.0, _mega_factory_machine_cost(station_index) - mega_factory_build_paid)
-			payment_label.text = "PAY HERE\\n%.0f ZC LEFT" % remaining
+			payment_label.text = "PAY HERE\n%.0f ZC LEFT" % remaining
 			payment_label.modulate = Color(1.0, 0.82, 0.32)
 		else:
-			payment_label.text = "PAYMENT AREA\\nLOCKED"
+			payment_label.text = "PAYMENT AREA\nLOCKED"
 			payment_label.modulate = Color(0.58, 0.64, 0.64)
 
 func _process_mega_factory_build(delta: float) -> void:
