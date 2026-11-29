@@ -623,8 +623,8 @@ func _build_city_rework_layout() -> void:
 	_box("FinalCleanupGroundEast", Vector3(205.0, -0.34, 0.0), Vector3(6.0, 0.68, 74.0), grass, true)
 	# Separate northern annex gives the autonomous drones a clear home away from roads,
 	# factory conveyors, loading trucks and sorting equipment.
-	_box("DroneHubAnnexGround", Vector3(130.0, -0.34, -43.5), Vector3(18.0, 0.68, 15.0), grass, true)
-	_box("DroneHubAccessPath", Vector3(130.0, 0.035, -38.5), Vector3(5.5, 0.07, 5.5), Color(0.43, 0.46, 0.42), false)
+	_box("DroneHubAnnexGround", Vector3(130.0, -0.34, -17.5), Vector3(18.0, 0.68, 15.0), grass, true)
+	_box("DroneHubAccessPath", Vector3(130.0, 0.035, -12.5), Vector3(5.5, 0.07, 5.5), Color(0.43, 0.46, 0.42), false)
 
 	# Dark charcoal asphalt, raised curbs and layered markings make this read as a
 	# paved multi-lane boulevard rather than a flat grey platform.
@@ -1101,7 +1101,7 @@ func _build_waste_drop_zone() -> void:
 
 func _drone_station_point() -> Vector3:
 	# A dedicated northern annex, clear of all city streets and factory equipment.
-	return Vector3(130.0, 0.0, -43.5)
+	return Vector3(130.0, 0.0, -17.5)
 
 
 func _drone_dock_point(drone: Node3D) -> Vector3:
@@ -3877,6 +3877,8 @@ func _build_helper_drones() -> void:
 	for i in range(3):
 		var drone := Node3D.new()
 		drone.name = "HelperDrone%d" % (i + 1)
+		# Make the UAV silhouette readable at normal mobile camera distance.
+		drone.scale = Vector3.ONE * 1.45
 		add_child(drone)
 
 		# Compact industrial quadcopter: rounded fuselage, four arms and
