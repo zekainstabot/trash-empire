@@ -614,7 +614,7 @@ func _build_city_rework_layout() -> void:
 	# overlapping strips, grass islands, or duplicated intersection pavement.
 	var terrain := Color(0.20, 0.25, 0.24)
 	var asphalt := Color(0.085, 0.098, 0.105)
-	var sidewalk := Color(0.52, 0.49, 0.43)
+	var sidewalk := Color(0.42, 0.29, 0.19) # Warm brown concrete sidewalk
 	var curb := Color(0.64, 0.60, 0.52)
 	var white := Color(0.82, 0.83, 0.79)
 	var yellow := Color(0.91, 0.68, 0.20)
