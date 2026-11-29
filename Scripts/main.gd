@@ -4057,7 +4057,7 @@ func _process_helper_drones(delta: float) -> void:
 		if drone.get_meta("returning", false):
 			var return_pos := _drone_dock_point(drone)
 			_face_travel_direction(drone, return_pos, delta, 5.0)
-			drone.global_position = drone.global_position.move_toward(return_pos, drone_speed * delta)
+			_ground_robot_forward_step(drone, return_pos, drone_speed * delta, delta, 5.0)
 			if drone.global_position.distance_to(return_pos) <= 2.5:
 				drone.set_meta("deposited", true)
 				# Unload from the drone's own update loop so delivery never depends
@@ -4115,11 +4115,12 @@ func _process_helper_drones(delta: float) -> void:
 				continue
 			# Stay docked at the depot while idle; never orbit or follow the player.
 			var idle_pos := _drone_dock_point(drone)
-			drone.global_position = drone.global_position.move_toward(idle_pos, drone_speed * delta)
+			_face_travel_direction(drone, idle_pos, delta, 5.0)
+			_ground_robot_forward_step(drone, idle_pos, drone_speed * delta, delta, 5.0)
 			continue
 		var destination := target.global_position + Vector3(0, 0.20, 0)
 		_face_travel_direction(drone, destination, delta, 7.0)
-		drone.global_position = drone.global_position.move_toward(destination, drone_speed * delta)
+		_ground_robot_forward_step(drone, destination, drone_speed * delta, delta, 7.0)
 		var pickup_timer := float(drone.get_meta("pickup_timer", 0.0)) + delta
 		drone.set_meta("pickup_timer", pickup_timer)
 		if drone.global_position.distance_to(destination) < 0.42 and pickup_timer >= interval:
