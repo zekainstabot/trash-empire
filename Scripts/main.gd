@@ -5630,12 +5630,8 @@ func _dispatch_factory_row_truck(row: int) -> void:
 	# wall, then merge onto the outbound road outside the building footprint.
 	_append_factory_truck_route_leg(tween, truck, Vector3(210.0, 0.0, exit_side_z), 1.10)
 	_append_factory_truck_route_leg(tween, truck, Vector3(242.0, 0.0, exit_side_z), 1.35)
-	# Follow the marked perimeter freight road back to the city access junction.
-	_append_factory_truck_route_leg(tween, truck, Vector3(119.0, 0.0, exit_side_z), 3.2)
-	_append_factory_truck_route_leg(tween, truck, Vector3(119.0, 0.0, 0.0), 1.15)
-	_append_factory_truck_route_leg(tween, truck, Vector3(100.0, 0.0, 0.0), 0.75)
-	_append_factory_truck_route_leg(tween, truck, Vector3(49.0, 0.0, 0.0), 1.8)
-	_append_factory_truck_route_leg(tween, truck, Vector3(0.0, 0.0, 0.0), 1.7)
+	# Exit the map at the factory-side boundary. These trucks are logistics traffic, not city traffic; never send them across the city.
+	_append_factory_truck_route_leg(tween, truck, Vector3(270.0, 0.0, exit_side_z), 5.0)
 	tween.tween_callback(func():
 		truck.queue_free()
 		door_left.queue_free()
