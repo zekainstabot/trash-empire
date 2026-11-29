@@ -642,9 +642,9 @@ func _build_city_rework_layout() -> void:
 			var curb_start: float = curb_segment[0]
 			var curb_end: float = curb_segment[1]
 			_box("BoulevardCurb", Vector3((curb_start + curb_end) * 0.5, 0.09, side * 4.25), Vector3(curb_end - curb_start, 0.18, 0.28), curb, false)
-		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
+		_add_sidewalk_x_segments("BoulevardSidewalk", -14.0, 112.0, 0.075, 0.15, side * 6.0, 3.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 7.0)
 		# Replace the leftover green strip beside the pavement with matching paving, so no sidewalk edge appears unfinished.
-		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.0, 1.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
+		_add_sidewalk_x_segments("BoulevardOuterPaving", -14.0, 112.0, 0.025, 0.05, side * 8.0, 1.2, sidewalk, [16.0, 48.0, 80.0, 104.0], 7.0)
 	# Realistic longitudinal centre markings: dashed yellow divider, with clear gaps at junctions.
 	for dash_x in range(-12, 113, 6):
 		var dash_center := float(dash_x) + 2.0
@@ -668,7 +668,7 @@ func _build_city_rework_layout() -> void:
 				var curb_end: float = curb_segment[1]
 				_box("CrossStreetCurb", Vector3(street_x + side * 3.55, 0.09, (curb_start + curb_end) * 0.5), Vector3(0.22, 0.18, curb_end - curb_start), curb, false)
 			# Continuous pedestrian paving beside the cross street. Keep gaps only where the boulevard and neighborhood roads actually cross; fill the former signal-pole gaps so grass never touches asphalt.
-			_add_sidewalk_z_segments("CrossStreetWalkway", -37.0, 37.0, 0.075, 0.15, street_x + side * 5.0, 2.7, sidewalk, [Vector2(-22.0, 7.0), Vector2(0.0, 8.0), Vector2(22.0, 7.0)], 7.0)
+			_add_sidewalk_z_segments("CrossStreetWalkway", -37.0, 37.0, 0.075, 0.15, street_x + side * 5.0, 2.7, sidewalk, [Vector2(-22.0, 5.4), Vector2(0.0, 6.8), Vector2(22.0, 5.4)], 6.8)
 			# Flush ramp landing and tactile warning strip at both boulevard crossings.
 			for ramp_z in [-6.0, 6.0]:
 				_box("AccessibleCurbRamp", Vector3(street_x + side * 3.78, 0.045, ramp_z), Vector3(0.62, 0.09, 2.4), Color(0.55, 0.39, 0.26), false)
@@ -696,7 +696,7 @@ func _build_city_rework_layout() -> void:
 	for street_z in [-22.0, 22.0]:
 		_box("NeighborhoodStreet", Vector3(49.0, 0.024, street_z), Vector3(126.0, 0.048, 5.4), road_asphalt, false)
 		for side in [-1.0, 1.0]:
-			_add_sidewalk_x_segments("NeighborhoodSidewalk", -14.0, 112.0, 0.07, 0.14, street_z + side * 3.45, 1.5, sidewalk, [16.0, 48.0, 80.0, 104.0], 13.0)
+			_add_sidewalk_x_segments("NeighborhoodSidewalk", -14.0, 112.0, 0.07, 0.14, street_z + side * 3.45, 1.5, sidewalk, [16.0, 48.0, 80.0, 104.0], 7.0)
 		# Dashed centre line on the neighbourhood street; gaps around cross streets.
 		for dash_x in range(-12, 113, 6):
 			var dash_center := float(dash_x) + 2.0
