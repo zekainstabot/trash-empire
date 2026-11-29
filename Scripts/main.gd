@@ -4185,6 +4185,50 @@ func _get_meta_node(node: Object, key: String) -> Node3D:
 	return node.get_meta(key) as Node3D
 
 
+func _autonomous_obstacle_waypoint(actor: Node3D, desired_direction: Vector3) -> Vector3:
+	if not is_instance_valid(actor) or desired_direction.length_squared() <= 0.0001:
+		return Vector3.INF
+	var space := actor.get_world_3d().direct_space_state
+	var origin := actor.global_position + Vector3.UP * (1.15 if actor.global_position.y > 1.0 else 0.82)
+	var forward := desired_direction.normalized()
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var exclude: Array[RID] = []
+	if actor is CollisionObject3D:
+		exclude.append((actor as CollisionObject3D).get_rid())
+	var probe := PhysicsRayQueryParameters3D.create(origin, origin + forward * 2.65)
+	probe.exclude = exclude
+	probe.collide_with_areas = false
+	probe.collide_with_bodies = true
+	var hit := space.intersect_ray(probe)
+	if hit.is_empty():
+		return Vector3.INF
+
+	# Probe both bypass lanes. Prefer the side with the longer clear corridor.
+	var left_clearance := _autonomous_lane_clearance(space, origin, forward, side, 1.0, exclude)
+	var right_clearance := _autonomous_lane_clearance(space, origin, forward, side, -1.0, exclude)
+	if left_clearance < 1.05 and right_clearance < 1.05:
+		# Neither side is open: let the existing reverse-and-retry recovery handle it.
+		return Vector3.INF
+	var chosen_side := 1.0 if left_clearance >= right_clearance else -1.0
+	var waypoint := actor.global_position + forward * 0.95 + side * chosen_side * 2.0
+	waypoint.y = actor.global_position.y
+	return waypoint
+
+
+func _autonomous_lane_clearance(space: PhysicsDirectSpaceState3D, origin: Vector3, forward: Vector3, side: Vector3, side_sign: float, exclude: Array[RID]) -> float:
+	var lane_origin := origin + side * side_sign * 1.35
+	var lane_end := lane_origin + forward * 2.15
+	var query := PhysicsRayQueryParameters3D.create(lane_origin, lane_end)
+	query.exclude = exclude
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return 2.15
+	var hit_position: Vector3 = hit.position
+	return lane_origin.distance_to(hit_position)
+
+
 func _face_travel_direction(actor: Node3D, destination: Vector3, delta: float, turn_speed: float = 7.0) -> void:
 	if not is_instance_valid(actor):
 		return
@@ -4231,6 +4275,22 @@ func _ground_robot_forward_step(actor: Node3D, destination: Vector3, max_distanc
 	var distance := direction.length()
 	if distance <= 0.001:
 		return
+	# Predict obstacles before contact. Autonomous units scan a short corridor
+	# ahead and choose a clear side lane instead of repeatedly pushing into walls,
+	# machines, parked vehicles, or one another.
+	if cooldown <= 0.0 and float(actor.get_meta("recovery_steer_timer", 0.0)) <= 0.0:
+		var desired_direction := direction.normalized()
+		var avoidance_waypoint := _autonomous_obstacle_waypoint(actor, desired_direction)
+		if avoidance_waypoint != Vector3.INF:
+			actor.set_meta("recovery_waypoint", avoidance_waypoint)
+			actor.set_meta("recovery_steer_timer", 1.15)
+			actor.set_meta("recovery_cooldown", 1.45)
+			destination = avoidance_waypoint
+			direction = destination - actor.global_position
+			direction.y = 0.0
+			distance = direction.length()
+			if distance <= 0.001:
+				return
 	_face_travel_direction(actor, destination, delta, turn_speed)
 	var forward := -actor.global_transform.basis.z
 	forward.y = 0.0
