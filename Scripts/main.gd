@@ -73,16 +73,10 @@ var suction_pressure_light: OmniLight3D
 var unload_timer := 0.0
 var upgrade_panel: Panel
 var trash_nodes: Array[Node3D] = []
+var final_zone_label: Label
 var total_trash_collected := 0
 const COLLECTION_TARGET := 600000
-const MISSION_ORDER := [0, 1, 2, 4, 5, 6, 7, 3, 8, 9, 10, 12, 16, 31, 22, 23, 13, 14, 15, 19, 20, 21, 24, 25, 26, 27, 28, 17, 30]
-const FINAL_LANDFILL_CLUSTERS := [
-	Vector2(-6.0, -22.0), Vector2(8.0, 18.0), Vector2(22.0, -14.0),
-	Vector2(38.0, 8.0), Vector2(54.0, -23.0), Vector2(70.0, 18.0),
-	Vector2(86.0, -8.0), Vector2(102.0, 23.0), Vector2(119.0, -21.0),
-	Vector2(135.0, 10.0), Vector2(151.0, -12.0), Vector2(166.0, 22.0),
-	Vector2(178.0, -20.0), Vector2(190.0, 7.0), Vector2(199.0, 24.0)
-]
+const MISSION_ORDER := [0, 1, 2, 4, 5, 6, 7, 3, 8, 9, 10, 12, 16, 31, 22, 23, 13, 14, 15, 19, 20, 21, 24, 25, 26, 27, 28, 29, 17, 30]
 var money_label: Label
 var bag_label: Label
 var message_label: Label
@@ -2220,7 +2214,7 @@ func _robot_leg(parent: Node3D, part_name: String, pos: Vector3) -> Node3D:
 func _build_trash() -> void:
 	# Keep a fixed, city-wide pool. The distant landfill is intentionally empty.
 	_spawn_trash(1000)
-	_update_final_zone_label()
+	_update_total_trash_label()
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -2234,6 +2228,9 @@ func _build_ui() -> void:
 	layer.add_child(panel)
 	money_label = _label("CASH  0 ZC", Vector2(32, 27), 22, layer)
 	bag_label = _label("BAG  0 / 5", Vector2(32, 64), 18, layer)
+	final_zone_label = _label("TOTAL RECYCLED  0 / 600,000", Vector2(32, 94), 14, layer)
+	final_zone_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.30))
+	_update_total_trash_label()
 
 	# Large, high-contrast mission card. Keep instructions short and readable on phones.
 	var mission_card := Panel.new()
@@ -3481,7 +3478,7 @@ func _process_street_sweeper(delta: float) -> void:
 				continue
 			item.queue_free()
 			trash_nodes.erase(item)
-			_register_final_cleanup_pickup(item)
+			_register_trash_pickup(item)
 			cargo += 1
 			sweeper.set_meta("cargo", cargo)
 			if cargo >= 30:
@@ -3504,7 +3501,7 @@ func _maintain_city_trash_supply() -> void:
 	var amount := maxi(0, 500 - alive_count)
 	if amount > 0:
 		_spawn_trash(amount)
-		_update_final_zone_label()
+		_update_total_trash_label()
 		_set_message("CITY SUPPLY RESTORED: %d / 1,000" % _count_regular_trash())
 
 func _is_city_dump_trash(item: Node3D) -> bool:
@@ -3544,7 +3541,7 @@ func _pickup_trash_item(item: Node3D) -> bool:
 	carried += weight
 	item.queue_free()
 	trash_nodes.erase(item)
-	_register_final_cleanup_pickup(item)
+	_register_trash_pickup(item)
 	return true
 
 func _collect_nearby() -> void:
@@ -4113,7 +4110,7 @@ func _process_helper_drones(delta: float) -> void:
 			var slots := int(drone.get_meta("cargo_slots", 0))
 			var drone_capacity := _drone_cargo_capacity()
 			if slots + weight <= drone_capacity:
-				_register_final_cleanup_pickup(target)
+				_register_trash_pickup(target)
 				if weight == 2:
 					drone.set_meta("cargo_bulky", int(drone.get_meta("cargo_bulky", 0)) + 1)
 				drone.set_meta("cargo_slots", slots + weight)
@@ -4253,7 +4250,7 @@ func _process_ground_collector(delta: float) -> void:
 
 	var weight := 2 if target.has_meta("bulky") else 1
 	if cargo_slots + weight <= capacity_slots:
-		_register_final_cleanup_pickup(target)
+		_register_trash_pickup(target)
 		if weight == 2:
 			rover.set_meta("cargo_bulky", int(rover.get_meta("cargo_bulky", 0)) + 1)
 		rover.set_meta("cargo_slots", cargo_slots + weight)
@@ -4965,7 +4962,7 @@ func _load_game() -> void:
 	if save.load("user://trash_empire.save") != OK:
 		return
 	money = float(save.get_value("progress", "money", 0.0))
-	total_trash_collected = int(save.get_value("progress", "total_trash_collected", final_zone_cleaned))
+	total_trash_collected = int(save.get_value("progress", "total_trash_collected", 0))
 	tutorial_mission_stage = clampi(int(save.get_value("progress", "tutorial_mission_stage", 0)), 0, 30)
 	capacity = clampi(int(save.get_value("progress", "capacity", 4)), 4, 40)
 	carried = clampi(int(save.get_value("progress", "carried", 0)), 0, capacity)
@@ -6139,9 +6136,9 @@ func _apply_rare_drop(item: Node3D, rng: RandomNumberGenerator) -> void:
 		item.set_meta("rare_type", "silver")
 
 func _update_total_trash_label() -> void:
-	if is_instance_valid(total_trash_label):
+	if is_instance_valid(final_zone_label):
 		var displayed_total := mini(total_trash_collected, COLLECTION_TARGET)
-		total_trash_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
+		final_zone_label.text = "TOTAL RECYCLED  %s / 600,000" % _format_counter(displayed_total)
 
 
 func _format_counter(value: int) -> String:
@@ -6169,7 +6166,7 @@ func _spawn_trash(amount: int) -> void:
 		item.position = spawn_point
 		add_child(item)
 		trash_nodes.append(item)
-	_update_final_zone_label()
+	_update_total_trash_label()
 
 func _spawn_district_two_trash(amount: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -6318,7 +6315,6 @@ func _mission_is_complete(stage: int) -> bool:
 			return waste_tank_built
 		17:
 			return total_trash_collected >= 100
-		18:
 		19:
 			return ground_robot_level >= 1
 		20:
