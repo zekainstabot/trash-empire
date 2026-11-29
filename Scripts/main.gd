@@ -645,6 +645,27 @@ func _build_city_rework_layout() -> void:
 			_city_add_horizontal_segments("NeighborhoodCurb", street_z + side * 3.22, -14.0, 112.0, 0.18, curb, 0.18, [16.0, 80.0, 104.0], 3.82)
 			_city_add_horizontal_segments("NeighborhoodSidewalk", street_z + side * 4.85, -14.0, 112.0, 2.9, sidewalk, 0.13, [16.0, 80.0, 104.0], 3.82)
 
+	# Small landscaped green pockets sit only in clear building-block gaps.
+	# Their footprints are kept outside every asphalt road and sidewalk envelope.
+	var lawn := Color(0.20, 0.34, 0.22)
+	var garden_edge := Color(0.34, 0.25, 0.16)
+	for garden in [
+		{"x": 22.3, "z": -31.0, "w": 4.4},
+		{"x": 54.0, "z": -31.0, "w": 7.0},
+		{"x": 74.0, "z": -31.0, "w": 4.4},
+		{"x": 22.3, "z": 31.0, "w": 4.4},
+		{"x": 54.0, "z": 31.0, "w": 7.0},
+		{"x": 74.0, "z": 31.0, "w": 4.4}
+	]:
+		var garden_x: float = garden["x"]
+		var garden_z: float = garden["z"]
+		var garden_width: float = garden["w"]
+		# Ground-level decorative geometry has no collision shape.
+		_box("CityGardenBorder", Vector3(garden_x, 0.075, garden_z), Vector3(garden_width + 0.36, 0.045, 2.95), garden_edge, false)
+		_box("CityGreenSpace", Vector3(garden_x, 0.105, garden_z), Vector3(garden_width, 0.035, 2.58), lawn, false)
+		for shrub_offset in [-garden_width * 0.30, garden_width * 0.30]:
+			_box("CityGardenShrub", Vector3(garden_x + shrub_offset, 0.30, garden_z), Vector3(0.62, 0.42, 0.62), Color(0.12, 0.25, 0.15), false)
+
 	# Decorative center dashes only; no grass strips, park islands or crosswalk
 	# geometry that can obscure or interfere with the continuous streets.
 	for dash_x in range(-12, 113, 7):
