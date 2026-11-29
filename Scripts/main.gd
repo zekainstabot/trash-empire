@@ -3427,12 +3427,9 @@ func _drive_street_sweeper(sweeper: Node3D, target: Vector3, speed: float) -> vo
 	direction.y = 0.0
 	if direction.length_squared() <= 0.0001:
 		return
-	if sweeper is CharacterBody3D:
-		var body := sweeper as CharacterBody3D
-		body.velocity = direction.normalized() * speed
-		body.move_and_slide()
-	else:
-		sweeper.global_position = sweeper.global_position.move_toward(target, speed * get_process_delta_time())
+	# Street sweepers must steer their chassis first, then advance along local -Z.
+	# This prevents diagonal/sideways translation while the vehicle is turning.
+	_ground_robot_forward_step(sweeper, target, speed * get_process_delta_time(), get_process_delta_time(), 5.0)
 
 
 func _process_street_sweeper(delta: float) -> void:
@@ -7341,7 +7338,7 @@ func _depart_delivery_truck(truck_index: int) -> void:
 		# The truck arrived facing -X; turn it around before moving toward +X.
 		depart.tween_property(truck, "rotation:y", PI, 0.75)
 		depart.set_ease(Tween.EASE_IN)
-		depart.tween_property(truck, "position:x", 17.4, 2.0)
+		_append_factory_truck_route_leg(depart, truck, Vector3(17.4, 0.0, truck.position.z), 3.2)
 		depart.tween_callback(_finish_delivery_truck_dispatch)
 	else:
 		_finish_delivery_truck_dispatch()
