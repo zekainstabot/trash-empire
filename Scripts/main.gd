@@ -43,8 +43,8 @@ var sorting_bin_counts: Array = [0, 0, 0, 0]
 var sorting_area_root: Node3D
 var sorting_build_labels: Array[Label3D] = []
 # Four stations share one service strip beside the factory, facing the future waste-tank intake.
-var sorting_bin_positions: Array[Vector3] = [Vector3(124.8, 0, -26), Vector3(124.8, 0, -12), Vector3(124.8, 0, 20), Vector3(124.8, 0, 30)]
-var sorting_pad_positions: Array[Vector3] = [Vector3(119.5, 0, -26), Vector3(119.5, 0, -12), Vector3(119.5, 0, 20), Vector3(119.5, 0, 30)]
+var sorting_bin_positions: Array[Vector3] = [Vector3(124.8, 0, -14), Vector3(124.8, 0, -6), Vector3(124.8, 0, 2), Vector3(124.8, 0, 10)]
+var sorting_pad_positions: Array[Vector3] = [Vector3(119.5, 0, -14), Vector3(119.5, 0, -6), Vector3(119.5, 0, 2), Vector3(119.5, 0, 10)]
 var sorting_station_colors: Array[Color] = [Color(0.12, 0.42, 0.88), Color(0.88, 0.76, 0.22), Color(0.48, 0.52, 0.55), Color(0.15, 0.68, 0.42)]
 var sorting_station_names: Array[String] = ["PLASTIC", "PAPER", "METAL", "GLASS"]
 var sorting_station_categories: Array[String] = ["plastic", "paper", "metal", "glass"]
@@ -467,10 +467,8 @@ func _build_industrial_road_fixtures() -> void:
 
 
 func _build_ground_robot_service_station() -> void:
-	# Dedicated autonomous rover service bay. All meshes are decorative and
-	# non-colliding; the rover's home/dispatch coordinates remain unchanged.
-	# Moved west of the factory line entrances to keep the fourth main conveyor clear.
-	var center := Vector3(135.0, 0.0, 10.0)
+	# Autonomous rover service bay inside the consolidated fleet campus. The rover homes here between collection runs.
+	var center := Vector3(138.0, 0.0, 9.0)
 	var steel := Color(0.13, 0.19, 0.21)
 	var frame := Color(0.34, 0.43, 0.44)
 	var safety := Color(0.96, 0.64, 0.13)
@@ -1071,8 +1069,8 @@ func _build_waste_drop_zone() -> void:
 
 
 func _drone_station_point() -> Vector3:
-	# A dedicated northern annex, clear of all city streets and factory equipment.
-	return Vector3(130.0, 0.0, 0.0)
+	# Centralized fleet campus: UAV hangar, rover service bay and sorting-robot stations share one industrial depot.
+	return Vector3(138.0, 0.0, -10.0)
 
 
 func _drone_dock_point(drone: Node3D) -> Vector3:
@@ -2706,7 +2704,7 @@ func _reset_automation_units_for_new_world() -> void:
 		ground_collector.set_meta("returning", false)
 		ground_collector.set_meta("deposit_timer", 0.0)
 		ground_collector.set_meta("scan_cooldown", 0.0)
-		ground_collector.global_position = Vector3(144.0, 0.0, 10.0)
+		ground_collector.global_position = Vector3(138.0, 0.0, 9.0)
 		ground_collector.set_meta("previous_position", ground_collector.global_position)
 
 	for index in range(sorting_robots.size()):
@@ -3991,7 +3989,7 @@ func _build_ground_collector() -> void:
 	ground_collector.add_child(rover_collision)
 	ground_collector.set_meta("wheels", rover_wheels)
 	ground_collector.visible = ground_robot_level > 0
-	ground_collector.global_position = Vector3(144.0, 0.0, 10.0)
+	ground_collector.global_position = Vector3(138.0, 0.0, 9.0)
 	ground_collector.set_meta("previous_position", ground_collector.global_position)
 	ground_collector.set_meta("target", null)
 	ground_collector.set_meta("cargo_slots", 0)
