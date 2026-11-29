@@ -629,19 +629,21 @@ func _build_city_rework_layout() -> void:
 	# Main street and cross streets use broad asphalt with a single curb and
 	# sidewalk strip each. The intersections are intentionally left unmarked.
 	_box("CityGrandBoulevard", Vector3(49.0, 0.11, 0.0), Vector3(126.0, 0.12, 9.2), asphalt, false)
+	# Every curb and sidewalk segment is physically clipped before it reaches
+	# a crossing road. No pavement-colored geometry is allowed over asphalt.
 	for side in [-1.0, 1.0]:
-		_box("BoulevardCurbContinuous", Vector3(49.0, 0.18, side * 4.78), Vector3(126.0, 0.12, 0.20), curb, false)
-		_box("BoulevardPromenade", Vector3(49.0, 0.13, side * 7.0), Vector3(126.0, 0.12, 3.8), sidewalk, false)
+		_city_add_horizontal_segments("BoulevardCurb", side * 4.78, -14.0, 112.0, 0.20, curb, 0.18, [16.0, 80.0, 104.0], 3.82)
+		_city_add_horizontal_segments("BoulevardSidewalk", side * 7.0, -14.0, 112.0, 3.8, sidewalk, 0.13, [16.0, 80.0, 104.0], 4.72)
 	for street_x in [16.0, 80.0, 104.0]:
 		_box("CityCrossStreet", Vector3(street_x, 0.11, 0.0), Vector3(7.4, 0.12, 74.0), asphalt, false)
 		for side in [-1.0, 1.0]:
-			_box("CrossStreetCurbContinuous", Vector3(street_x + side * 3.88, 0.18, 0.0), Vector3(0.20, 0.12, 74.0), curb, false)
-			_box("CrossStreetPromenade", Vector3(street_x + side * 5.55, 0.13, 0.0), Vector3(2.95, 0.12, 74.0), sidewalk, false)
+			_city_add_vertical_segments("CrossStreetCurb", street_x + side * 3.88, -37.0, 37.0, 0.20, curb, 0.18, [0.0, -22.0, 22.0], [5.02, 3.42, 3.42])
+			_city_add_vertical_segments("CrossStreetSidewalk", street_x + side * 5.55, -37.0, 37.0, 2.95, sidewalk, 0.13, [0.0, -22.0, 22.0], [5.02, 3.42, 3.42])
 	for street_z in [-22.0, 22.0]:
 		_box("NeighborhoodStreet", Vector3(49.0, 0.11, street_z), Vector3(126.0, 0.12, 6.2), asphalt, false)
 		for side in [-1.0, 1.0]:
-			_box("NeighborhoodCurbContinuous", Vector3(49.0, 0.18, street_z + side * 3.22), Vector3(126.0, 0.12, 0.18), curb, false)
-			_box("NeighborhoodPromenade", Vector3(49.0, 0.13, street_z + side * 4.85), Vector3(126.0, 0.12, 2.9), sidewalk, false)
+			_city_add_horizontal_segments("NeighborhoodCurb", street_z + side * 3.22, -14.0, 112.0, 0.18, curb, 0.18, [16.0, 80.0, 104.0], 3.82)
+			_city_add_horizontal_segments("NeighborhoodSidewalk", street_z + side * 4.85, -14.0, 112.0, 2.9, sidewalk, 0.13, [16.0, 80.0, 104.0], 3.82)
 
 	# Decorative center dashes only; no grass strips, park islands or crosswalk
 	# geometry that can obscure or interfere with the continuous streets.
@@ -705,6 +707,37 @@ func _build_city_rework_layout() -> void:
 		_box("FinalZoneBoundaryMarker", Vector3(float(marker_x), 0.05, -34.0), Vector3(0.7, 0.1, 0.7), Color(0.82, 0.58, 0.16), false)
 		_box("FinalZoneBoundaryMarker", Vector3(float(marker_x), 0.05, 34.0), Vector3(0.7, 0.1, 0.7), Color(0.82, 0.58, 0.16), false)
 
+
+
+func _city_add_horizontal_segments(prefix: String, z: float, start_x: float, end_x: float, depth: float, material: Color, y: float, cut_centers: Array, cut_half_width: float) -> void:
+	var cursor := start_x
+	var cuts := cut_centers.duplicate()
+	cuts.sort()
+	for cut_center in cuts:
+		var cut_start: float = maxf(start_x, float(cut_center) - cut_half_width)
+		var cut_end: float = minf(end_x, float(cut_center) + cut_half_width)
+		if cut_start > cursor:
+			var segment_length := cut_start - cursor
+			_box(prefix, Vector3((cursor + cut_start) * 0.5, y, z), Vector3(segment_length, 0.12, depth), material, false)
+		cursor = maxf(cursor, cut_end)
+	if cursor < end_x:
+		_box(prefix, Vector3((cursor + end_x) * 0.5, y, z), Vector3(end_x - cursor, 0.12, depth), material, false)
+
+
+func _city_add_vertical_segments(prefix: String, x: float, start_z: float, end_z: float, width: float, material: Color, y: float, cut_centers: Array, cut_half_widths: Array) -> void:
+	var cursor := start_z
+	var cuts: Array = []
+	for i in range(cut_centers.size()):
+		cuts.append({"center": float(cut_centers[i]), "half": float(cut_half_widths[i])})
+	cuts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["center"] < b["center"])
+	for cut in cuts:
+		var cut_start: float = maxf(start_z, cut["center"] - cut["half"])
+		var cut_end: float = minf(end_z, cut["center"] + cut["half"])
+		if cut_start > cursor:
+			_box(prefix, Vector3(x, y, (cursor + cut_start) * 0.5), Vector3(width, 0.12, cut_start - cursor), material, false)
+		cursor = maxf(cursor, cut_end)
+	if cursor < end_z:
+		_box(prefix, Vector3(x, y, (cursor + end_z) * 0.5), Vector3(width, 0.12, end_z - cursor), material, false)
 
 
 func _build_city_block_building(center: Vector3, sign_text: String, facade: Color, floors: int, width: float) -> void:
